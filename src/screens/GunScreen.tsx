@@ -1,26 +1,114 @@
-import React from 'react';
-import { StyleSheet, View, Text, useColorScheme } from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet, View, Text, TouchableOpacity, useColorScheme } from 'react-native';
 import Colors from '../theme/colors';
-import { spacing, typography } from '../theme';
+import { spacing, typography, borderRadius, shadows } from '../theme';
+import { useTodayImsakiye, useSelectedCity } from '../lib';
+import { CityPicker } from '../components';
 
 export default function GunScreen() {
     const colorScheme = useColorScheme() ?? 'light';
     const colors = Colors[colorScheme];
+    const [showCityPicker, setShowCityPicker] = useState(false);
+
+    const { selectedCity, setCity } = useSelectedCity();
+    const { sahur, iftar, cityName, isRamadan, isLoading, hasCity, error } = useTodayImsakiye();
+
+    const handleCitySelect = async (cityId: string) => {
+        await setCity(cityId);
+    };
+
+    if (isLoading) {
+        return (
+            <View style={[styles.container, { backgroundColor: colors.background }]}>
+                <View style={styles.content}>
+                    <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+                        Yükleniyor...
+                    </Text>
+                </View>
+            </View>
+        );
+    }
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <View style={styles.content}>
-                <Text style={[styles.icon, { color: colors.primary }]}>📅</Text>
-                <Text style={[styles.title, { color: colors.text }]}>Gün</Text>
-                <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                    Günlük alışkanlıklarınızı buradan takip edin
+                {/* Header */}
+                <Text style={[styles.greeting, { color: colors.textSecondary }]}>
+                    {isRamadan ? 'Ramazan Mübarek 🌙' : 'Ramazan İmsakiyesi'}
                 </Text>
-                <View style={[styles.placeholder, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <Text style={[styles.placeholderText, { color: colors.textTertiary }]}>
-                        Alışkanlık listesi burada görünecek
+
+                {/* City Selection */}
+                <TouchableOpacity
+                    style={[styles.cityButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                    onPress={() => setShowCityPicker(true)}
+                >
+                    <Text style={[styles.cityIcon]}>📍</Text>
+                    <Text style={[styles.cityText, { color: cityName ? colors.text : colors.textTertiary }]}>
+                        {cityName || 'Şehir seçin'}
                     </Text>
-                </View>
+                    <Text style={[styles.arrow, { color: colors.textTertiary }]}>›</Text>
+                </TouchableOpacity>
+
+                {/* Times Display */}
+                {hasCity ? (
+                    <View style={styles.timesContainer}>
+                        {/* Sahur Card */}
+                        <View style={[styles.timeCard, { backgroundColor: colors.surface, ...shadows.md }]}>
+                            <View style={[styles.timeIconContainer, { backgroundColor: colors.primary + '20' }]}>
+                                <Text style={styles.timeEmoji}>🌅</Text>
+                            </View>
+                            <Text style={[styles.timeLabel, { color: colors.textSecondary }]}>Sahur</Text>
+                            <Text style={[styles.timeValue, { color: colors.primary }]}>{sahur || '--:--'}</Text>
+                            <Text style={[styles.timeNote, { color: colors.textTertiary }]}>İmsak vakti</Text>
+                        </View>
+
+                        {/* Iftar Card */}
+                        <View style={[styles.timeCard, { backgroundColor: colors.surface, ...shadows.md }]}>
+                            <View style={[styles.timeIconContainer, { backgroundColor: colors.secondary + '20' }]}>
+                                <Text style={styles.timeEmoji}>🌙</Text>
+                            </View>
+                            <Text style={[styles.timeLabel, { color: colors.textSecondary }]}>İftar</Text>
+                            <Text style={[styles.timeValue, { color: colors.secondary }]}>{iftar || '--:--'}</Text>
+                            <Text style={[styles.timeNote, { color: colors.textTertiary }]}>Akşam vakti</Text>
+                        </View>
+                    </View>
+                ) : (
+                    <View style={[styles.noCity, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                        <Text style={styles.noCityEmoji}>🕌</Text>
+                        <Text style={[styles.noCityTitle, { color: colors.text }]}>
+                            Hoş Geldiniz
+                        </Text>
+                        <Text style={[styles.noCitySubtitle, { color: colors.textSecondary }]}>
+                            İmsakiye vakitlerini görmek için şehrinizi seçin
+                        </Text>
+                        <TouchableOpacity
+                            style={[styles.selectCityButton, { backgroundColor: colors.primary }]}
+                            onPress={() => setShowCityPicker(true)}
+                        >
+                            <Text style={styles.selectCityButtonText}>Şehir Seç</Text>
+                        </TouchableOpacity>
+                    </View>
+                )}
+
+                {/* Ramadan Info */}
+                {!isRamadan && hasCity && (
+                    <View style={[styles.infoBox, { backgroundColor: colors.accent + '20', borderColor: colors.accent }]}>
+                        <Text style={[styles.infoText, { color: colors.accent }]}>
+                            ℹ️ Ramazan 2026: 18 Şubat - 19 Mart
+                        </Text>
+                        <Text style={[styles.infoSubtext, { color: colors.textSecondary }]}>
+                            Yukarıdaki vakitler örnek olarak gösterilmektedir.
+                        </Text>
+                    </View>
+                )}
             </View>
+
+            <CityPicker
+                visible={showCityPicker}
+                selectedCity={selectedCity}
+                onSelect={handleCitySelect}
+                onClose={() => setShowCityPicker(false)}
+            />
         </View>
     );
 }
@@ -31,32 +119,113 @@ const styles = StyleSheet.create({
     },
     content: {
         flex: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
         padding: spacing.lg,
     },
-    icon: {
-        fontSize: 64,
-        marginBottom: spacing.md,
-    },
-    title: {
-        ...typography.styles.displayMedium,
-        marginBottom: spacing.sm,
-    },
-    subtitle: {
+    loadingText: {
         ...typography.styles.bodyLarge,
         textAlign: 'center',
+        marginTop: spacing.xxl,
+    },
+    greeting: {
+        ...typography.styles.titleMedium,
+        textAlign: 'center',
+        marginBottom: spacing.lg,
+    },
+    cityButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        padding: spacing.md,
+        borderRadius: borderRadius.lg,
+        borderWidth: 1,
         marginBottom: spacing.xl,
     },
-    placeholder: {
-        width: '100%',
+    cityIcon: {
+        fontSize: 20,
+        marginRight: spacing.sm,
+    },
+    cityText: {
+        ...typography.styles.bodyLarge,
+        flex: 1,
+    },
+    arrow: {
+        fontSize: 24,
+        fontWeight: '300',
+    },
+    timesContainer: {
+        flexDirection: 'row',
+        gap: spacing.md,
+        marginBottom: spacing.xl,
+    },
+    timeCard: {
+        flex: 1,
+        alignItems: 'center',
+        padding: spacing.lg,
+        borderRadius: borderRadius.xl,
+    },
+    timeIconContainer: {
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: spacing.sm,
+    },
+    timeEmoji: {
+        fontSize: 28,
+    },
+    timeLabel: {
+        ...typography.styles.labelMedium,
+        marginBottom: spacing.xs,
+    },
+    timeValue: {
+        ...typography.styles.displayMedium,
+        fontWeight: '700',
+    },
+    timeNote: {
+        ...typography.styles.labelSmall,
+        marginTop: spacing.xs,
+    },
+    noCity: {
+        alignItems: 'center',
         padding: spacing.xl,
-        borderRadius: 12,
+        borderRadius: borderRadius.xl,
         borderWidth: 2,
         borderStyle: 'dashed',
-        alignItems: 'center',
     },
-    placeholderText: {
+    noCityEmoji: {
+        fontSize: 48,
+        marginBottom: spacing.md,
+    },
+    noCityTitle: {
+        ...typography.styles.headlineMedium,
+        marginBottom: spacing.sm,
+    },
+    noCitySubtitle: {
         ...typography.styles.bodyMedium,
+        textAlign: 'center',
+        marginBottom: spacing.lg,
+    },
+    selectCityButton: {
+        paddingVertical: spacing.sm,
+        paddingHorizontal: spacing.xl,
+        borderRadius: borderRadius.full,
+    },
+    selectCityButtonText: {
+        ...typography.styles.labelLarge,
+        color: '#FFFFFF',
+        fontWeight: '600',
+    },
+    infoBox: {
+        padding: spacing.md,
+        borderRadius: borderRadius.lg,
+        borderWidth: 1,
+    },
+    infoText: {
+        ...typography.styles.bodyMedium,
+        fontWeight: '500',
+        marginBottom: spacing.xs,
+    },
+    infoSubtext: {
+        ...typography.styles.bodySmall,
     },
 });

@@ -3,5 +3,4 @@
  * Add reusable components here
  */
 
-// Placeholder - add components as needed
-export { };
+export { default as CityPicker } from './CityPicker';
