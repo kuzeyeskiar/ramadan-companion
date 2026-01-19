@@ -1,13 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View, Text, ScrollView, useColorScheme } from 'react-native';
 import Colors from '../theme/colors';
 import { spacing, typography, borderRadius } from '../theme';
-import { useStreakStats } from '../lib';
+import { useStreakStats, usePro } from '../lib';
+import { LockedFeature, PaywallModal } from '../components';
 
 export default function IstatistikScreen() {
     const colorScheme = useColorScheme() ?? 'light';
     const colors = Colors[colorScheme];
     const { currentStreak, totalDays, isLoading } = useStreakStats();
+    const { isPro } = usePro();
+    const [showPaywall, setShowPaywall] = useState(false);
 
     const hasData = totalDays > 0;
     const successRate = hasData ? Math.round((totalDays / 30) * 100) : 0;
@@ -47,7 +50,7 @@ export default function IstatistikScreen() {
                 ) : (
                     /* Stats Content */
                     <>
-                        {/* Stats Grid */}
+                        {/* Basic Stats (Free) */}
                         <View style={styles.statsGrid}>
                             <View style={[styles.statCard, { backgroundColor: colors.surface }]}>
                                 <Text style={[styles.statNumber, { color: colors.primary }]}>
@@ -67,7 +70,7 @@ export default function IstatistikScreen() {
                             </View>
                         </View>
 
-                        {/* Current Streak */}
+                        {/* Current Streak (Free) */}
                         <View style={[styles.streakCard, { backgroundColor: colors.secondary + '15' }]}>
                             <Text style={styles.streakEmoji}>🔥</Text>
                             <View style={styles.streakInfo}>
@@ -80,15 +83,46 @@ export default function IstatistikScreen() {
                             </View>
                         </View>
 
-                        {/* Placeholder for future charts */}
-                        <View style={[styles.chartPlaceholder, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                            <Text style={[styles.chartText, { color: colors.textTertiary }]}>
-                                📈 Detaylı grafikler Pro sürümde
-                            </Text>
-                        </View>
+                        {/* Detailed Charts (Pro-gated) */}
+                        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+                            DETAYLI ANALİZ
+                        </Text>
+
+                        <LockedFeature
+                            isLocked={!isPro}
+                            onUnlock={() => setShowPaywall(true)}
+                            title="Detaylı İstatistikler"
+                        >
+                            <View style={[styles.chartCard, { backgroundColor: colors.surface }]}>
+                                <Text style={[styles.chartTitle, { color: colors.text }]}>
+                                    📈 Haftalık Performans
+                                </Text>
+                                <View style={styles.chartPlaceholder}>
+                                    <Text style={[styles.chartPlaceholderText, { color: colors.textTertiary }]}>
+                                        Haftalık oruç grafiği
+                                    </Text>
+                                </View>
+                            </View>
+
+                            <View style={[styles.chartCard, { backgroundColor: colors.surface, marginTop: spacing.md }]}>
+                                <Text style={[styles.chartTitle, { color: colors.text }]}>
+                                    📊 Aylık Trend
+                                </Text>
+                                <View style={styles.chartPlaceholder}>
+                                    <Text style={[styles.chartPlaceholderText, { color: colors.textTertiary }]}>
+                                        Aylık başarı trendi
+                                    </Text>
+                                </View>
+                            </View>
+                        </LockedFeature>
                     </>
                 )}
             </View>
+
+            <PaywallModal
+                visible={showPaywall}
+                onClose={() => setShowPaywall(false)}
+            />
         </ScrollView>
     );
 }
@@ -161,7 +195,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         padding: spacing.lg,
         borderRadius: borderRadius.xl,
-        marginBottom: spacing.lg,
+        marginBottom: spacing.xl,
     },
     streakEmoji: {
         fontSize: 40,
@@ -177,14 +211,27 @@ const styles = StyleSheet.create({
     streakLabel: {
         ...typography.styles.bodySmall,
     },
-    chartPlaceholder: {
-        padding: spacing.xl,
-        borderRadius: borderRadius.lg,
-        borderWidth: 1,
-        borderStyle: 'dashed',
-        alignItems: 'center',
+    sectionTitle: {
+        ...typography.styles.labelMedium,
+        letterSpacing: 1,
+        marginBottom: spacing.sm,
     },
-    chartText: {
+    chartCard: {
+        padding: spacing.md,
+        borderRadius: borderRadius.lg,
+    },
+    chartTitle: {
+        ...typography.styles.titleMedium,
+        marginBottom: spacing.md,
+    },
+    chartPlaceholder: {
+        height: 120,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#F3F4F6',
+        borderRadius: borderRadius.md,
+    },
+    chartPlaceholderText: {
         ...typography.styles.bodyMedium,
     },
 });
