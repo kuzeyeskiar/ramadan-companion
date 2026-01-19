@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { StyleSheet, View, Text, TouchableOpacity, useColorScheme } from 'react-native';
 import Colors from '../theme/colors';
 import { spacing, typography, borderRadius, shadows } from '../theme';
-import { useTodayImsakiye, useSelectedCity } from '../lib';
+import { useTodayImsakiye, useSelectedCity, useCheckIn, useStreakStats } from '../lib';
 import { CityPicker } from '../components';
 
 export default function GunScreen() {
@@ -12,9 +12,16 @@ export default function GunScreen() {
 
     const { selectedCity, setCity } = useSelectedCity();
     const { sahur, iftar, cityName, isRamadan, isLoading, hasCity, error } = useTodayImsakiye();
+    const { isCheckedIn, isLoading: checkInLoading, toggleCheckIn } = useCheckIn();
+    const { currentStreak, refresh: refreshStreak } = useStreakStats();
 
     const handleCitySelect = async (cityId: string) => {
         await setCity(cityId);
+    };
+
+    const handleCheckIn = async () => {
+        await toggleCheckIn();
+        await refreshStreak();
     };
 
     if (isLoading) {
@@ -32,17 +39,26 @@ export default function GunScreen() {
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <View style={styles.content}>
-                {/* Header */}
-                <Text style={[styles.greeting, { color: colors.textSecondary }]}>
-                    {isRamadan ? 'Ramazan Mübarek 🌙' : 'Ramazan İmsakiyesi'}
-                </Text>
+                {/* Header with streak badge */}
+                <View style={styles.headerRow}>
+                    <Text style={[styles.greeting, { color: colors.textSecondary }]}>
+                        {isRamadan ? 'Ramazan Mübarek 🌙' : 'Ramazan İmsakiyesi'}
+                    </Text>
+                    {currentStreak > 0 && (
+                        <View style={[styles.streakBadge, { backgroundColor: colors.secondary + '20' }]}>
+                            <Text style={[styles.streakText, { color: colors.secondary }]}>
+                                🔥 {currentStreak}
+                            </Text>
+                        </View>
+                    )}
+                </View>
 
                 {/* City Selection */}
                 <TouchableOpacity
                     style={[styles.cityButton, { backgroundColor: colors.surface, borderColor: colors.border }]}
                     onPress={() => setShowCityPicker(true)}
                 >
-                    <Text style={[styles.cityIcon]}>📍</Text>
+                    <Text style={styles.cityIcon}>📍</Text>
                     <Text style={[styles.cityText, { color: cityName ? colors.text : colors.textTertiary }]}>
                         {cityName || 'Şehir seçin'}
                     </Text>
@@ -51,27 +67,54 @@ export default function GunScreen() {
 
                 {/* Times Display */}
                 {hasCity ? (
-                    <View style={styles.timesContainer}>
-                        {/* Sahur Card */}
-                        <View style={[styles.timeCard, { backgroundColor: colors.surface, ...shadows.md }]}>
-                            <View style={[styles.timeIconContainer, { backgroundColor: colors.primary + '20' }]}>
-                                <Text style={styles.timeEmoji}>🌅</Text>
+                    <>
+                        <View style={styles.timesContainer}>
+                            {/* Sahur Card */}
+                            <View style={[styles.timeCard, { backgroundColor: colors.surface, ...shadows.md }]}>
+                                <View style={[styles.timeIconContainer, { backgroundColor: colors.primary + '20' }]}>
+                                    <Text style={styles.timeEmoji}>🌅</Text>
+                                </View>
+                                <Text style={[styles.timeLabel, { color: colors.textSecondary }]}>Sahur</Text>
+                                <Text style={[styles.timeValue, { color: colors.primary }]}>{sahur || '--:--'}</Text>
+                                <Text style={[styles.timeNote, { color: colors.textTertiary }]}>İmsak vakti</Text>
                             </View>
-                            <Text style={[styles.timeLabel, { color: colors.textSecondary }]}>Sahur</Text>
-                            <Text style={[styles.timeValue, { color: colors.primary }]}>{sahur || '--:--'}</Text>
-                            <Text style={[styles.timeNote, { color: colors.textTertiary }]}>İmsak vakti</Text>
+
+                            {/* Iftar Card */}
+                            <View style={[styles.timeCard, { backgroundColor: colors.surface, ...shadows.md }]}>
+                                <View style={[styles.timeIconContainer, { backgroundColor: colors.secondary + '20' }]}>
+                                    <Text style={styles.timeEmoji}>🌙</Text>
+                                </View>
+                                <Text style={[styles.timeLabel, { color: colors.textSecondary }]}>İftar</Text>
+                                <Text style={[styles.timeValue, { color: colors.secondary }]}>{iftar || '--:--'}</Text>
+                                <Text style={[styles.timeNote, { color: colors.textTertiary }]}>Akşam vakti</Text>
+                            </View>
                         </View>
 
-                        {/* Iftar Card */}
-                        <View style={[styles.timeCard, { backgroundColor: colors.surface, ...shadows.md }]}>
-                            <View style={[styles.timeIconContainer, { backgroundColor: colors.secondary + '20' }]}>
-                                <Text style={styles.timeEmoji}>🌙</Text>
-                            </View>
-                            <Text style={[styles.timeLabel, { color: colors.textSecondary }]}>İftar</Text>
-                            <Text style={[styles.timeValue, { color: colors.secondary }]}>{iftar || '--:--'}</Text>
-                            <Text style={[styles.timeNote, { color: colors.textTertiary }]}>Akşam vakti</Text>
-                        </View>
-                    </View>
+                        {/* Check-in Button */}
+                        <TouchableOpacity
+                            style={[
+                                styles.checkInButton,
+                                {
+                                    backgroundColor: isCheckedIn ? colors.secondary : colors.surface,
+                                    borderColor: isCheckedIn ? colors.secondary : colors.border,
+                                },
+                            ]}
+                            onPress={handleCheckIn}
+                            disabled={checkInLoading}
+                        >
+                            <Text style={styles.checkInEmoji}>
+                                {isCheckedIn ? '✅' : '⬜'}
+                            </Text>
+                            <Text
+                                style={[
+                                    styles.checkInText,
+                                    { color: isCheckedIn ? '#FFFFFF' : colors.text },
+                                ]}
+                            >
+                                {isCheckedIn ? 'Bugün oruç tuttum!' : 'Oruç tuttum'}
+                            </Text>
+                        </TouchableOpacity>
+                    </>
                 ) : (
                     <View style={[styles.noCity, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                         <Text style={styles.noCityEmoji}>🕌</Text>
@@ -126,10 +169,25 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         marginTop: spacing.xxl,
     },
+    headerRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: spacing.lg,
+        gap: spacing.sm,
+    },
     greeting: {
         ...typography.styles.titleMedium,
         textAlign: 'center',
-        marginBottom: spacing.lg,
+    },
+    streakBadge: {
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderRadius: borderRadius.full,
+    },
+    streakText: {
+        ...typography.styles.labelMedium,
+        fontWeight: '700',
     },
     cityButton: {
         flexDirection: 'row',
@@ -154,7 +212,7 @@ const styles = StyleSheet.create({
     timesContainer: {
         flexDirection: 'row',
         gap: spacing.md,
-        marginBottom: spacing.xl,
+        marginBottom: spacing.lg,
     },
     timeCard: {
         flex: 1,
@@ -184,6 +242,23 @@ const styles = StyleSheet.create({
     timeNote: {
         ...typography.styles.labelSmall,
         marginTop: spacing.xs,
+    },
+    checkInButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: spacing.md,
+        borderRadius: borderRadius.lg,
+        borderWidth: 2,
+        marginBottom: spacing.lg,
+        gap: spacing.sm,
+    },
+    checkInEmoji: {
+        fontSize: 24,
+    },
+    checkInText: {
+        ...typography.styles.titleMedium,
+        fontWeight: '600',
     },
     noCity: {
         alignItems: 'center',

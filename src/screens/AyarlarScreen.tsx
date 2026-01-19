@@ -1,19 +1,23 @@
-import React, { useState } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, useColorScheme } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, View, Text, TouchableOpacity, useColorScheme, ScrollView } from 'react-native';
 import Colors from '../theme/colors';
 import { spacing, typography, borderRadius } from '../theme';
-import { useSelectedCity } from '../lib';
-import { CityPicker } from '../components';
+import { useSelectedCity, rescheduleNotifications, getNotificationSettings } from '../lib';
+import { CityPicker, NotificationSettings } from '../components';
 
 export default function AyarlarScreen() {
     const colorScheme = useColorScheme() ?? 'light';
     const colors = Colors[colorScheme];
     const [showCityPicker, setShowCityPicker] = useState(false);
+    const [showNotificationSettings, setShowNotificationSettings] = useState(false);
 
     const { selectedCity, cityName, setCity, isLoading } = useSelectedCity();
 
     const handleCitySelect = async (cityId: string) => {
         await setCity(cityId);
+        // Reschedule notifications when city changes (QA lock)
+        const settings = await getNotificationSettings();
+        await rescheduleNotifications(cityId, settings);
     };
 
     const SettingItem = ({
@@ -21,11 +25,13 @@ export default function AyarlarScreen() {
         label,
         subtitle,
         onPress,
+        showArrow = true,
     }: {
         icon: string;
         label: string;
         subtitle?: string;
         onPress?: () => void;
+        showArrow?: boolean;
     }) => (
         <TouchableOpacity
             style={[styles.settingItem, { backgroundColor: colors.surface, borderColor: colors.border }]}
@@ -39,13 +45,14 @@ export default function AyarlarScreen() {
                     <Text style={[styles.settingSubtitle, { color: colors.textSecondary }]}>{subtitle}</Text>
                 )}
             </View>
-            {onPress && <Text style={[styles.arrow, { color: colors.textTertiary }]}>›</Text>}
+            {onPress && showArrow && <Text style={[styles.arrow, { color: colors.textTertiary }]}>›</Text>}
         </TouchableOpacity>
     );
 
     return (
-        <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
             <View style={styles.content}>
+                {/* İmsakiye Settings */}
                 <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
                     İMSAKİYE AYARLARI
                 </Text>
@@ -58,12 +65,40 @@ export default function AyarlarScreen() {
                     />
                 </View>
 
+                {/* Notification Settings */}
+                <Text style={[styles.sectionTitle, { color: colors.textSecondary, marginTop: spacing.xl }]}>
+                    BİLDİRİMLER
+                </Text>
+                <View style={styles.settingsList}>
+                    <TouchableOpacity
+                        style={[styles.settingItem, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                        onPress={() => setShowNotificationSettings(!showNotificationSettings)}
+                    >
+                        <Text style={styles.settingIcon}>🔔</Text>
+                        <View style={styles.settingContent}>
+                            <Text style={[styles.settingLabel, { color: colors.text }]}>Bildirim Ayarları</Text>
+                            <Text style={[styles.settingSubtitle, { color: colors.textSecondary }]}>
+                                Sahur ve iftar hatırlatmaları
+                            </Text>
+                        </View>
+                        <Text style={[styles.arrow, { color: colors.textTertiary }]}>
+                            {showNotificationSettings ? '▼' : '›'}
+                        </Text>
+                    </TouchableOpacity>
+
+                    {showNotificationSettings && (
+                        <View style={styles.notificationSettingsContainer}>
+                            <NotificationSettings />
+                        </View>
+                    )}
+                </View>
+
+                {/* App Settings */}
                 <Text style={[styles.sectionTitle, { color: colors.textSecondary, marginTop: spacing.xl }]}>
                     UYGULAMA
                 </Text>
                 <View style={styles.settingsList}>
                     <SettingItem icon="👤" label="Profil" />
-                    <SettingItem icon="🔔" label="Bildirimler" />
                     <SettingItem icon="🎨" label="Tema" />
                     <SettingItem icon="🌐" label="Dil" />
                     <SettingItem icon="ℹ️" label="Hakkında" />
@@ -76,7 +111,7 @@ export default function AyarlarScreen() {
                 onSelect={handleCitySelect}
                 onClose={() => setShowCityPicker(false)}
             />
-        </View>
+        </ScrollView>
     );
 }
 
@@ -85,7 +120,6 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     content: {
-        flex: 1,
         padding: spacing.lg,
     },
     sectionTitle: {
@@ -119,7 +153,11 @@ const styles = StyleSheet.create({
         marginTop: 2,
     },
     arrow: {
-        fontSize: 24,
+        fontSize: 20,
         fontWeight: '300',
+    },
+    notificationSettingsContainer: {
+        marginTop: spacing.sm,
+        paddingLeft: spacing.sm,
     },
 });

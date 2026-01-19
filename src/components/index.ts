@@ -1,6 +1,6 @@
 /**
  * Components index
- * Add reusable components here
  */
 
 export { default as CityPicker } from './CityPicker';
+export { default as NotificationSettings } from './NotificationSettings';

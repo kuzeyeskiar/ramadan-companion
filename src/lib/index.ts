@@ -1,8 +1,38 @@
 /**
  * Library utilities index
- * Add utility functions, hooks, and helpers here
  */
 
+// Storage
 export { saveSelectedCity, getSelectedCity, clearSelectedCity } from './storage';
+export {
+    saveCheckIn,
+    getCheckIn,
+    getAllCheckIns,
+    clearAllCheckIns,
+    getTodayDateString,
+    getYesterdayDateString,
+} from './checkInStorage';
+export {
+    getNotificationSettings,
+    saveNotificationSettings,
+    clearNotificationSettings,
+    DEFAULT_NOTIFICATION_SETTINGS,
+} from './notificationStorage';
+export type { NotificationSettings } from './notificationStorage';
+
+// Hooks
 export { useSelectedCity } from './useSelectedCity';
 export { useTodayImsakiye } from './useTodayImsakiye';
+export { useCheckIn } from './useCheckIn';
+export { useStreakStats } from './useStreakStats';
+export { useNotificationSettings } from './useNotificationSettings';
+
+// Services
+export {
+    isNotificationSupported,
+    requestNotificationPermissions,
+    getNotificationPermissionStatus,
+    cancelAllNotifications,
+    scheduleAllNotifications,
+    rescheduleNotifications,
+} from './notificationService';
