@@ -4,7 +4,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useColorScheme } from 'react-native';
 
-import { BottomTabNavigator } from './src/navigation';
+import { RootNavigator } from './src/navigation';
 import Colors from './src/theme/colors';
 
 export default function App() {
@@ -14,7 +14,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <NavigationContainer>
-        <BottomTabNavigator />
+        <RootNavigator />
         <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       </NavigationContainer>
     </SafeAreaProvider>

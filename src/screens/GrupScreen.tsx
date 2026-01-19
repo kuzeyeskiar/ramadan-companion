@@ -1,25 +1,66 @@
 import React from 'react';
-import { StyleSheet, View, Text, useColorScheme } from 'react-native';
+import { StyleSheet, View, Text, TouchableOpacity, useColorScheme } from 'react-native';
 import Colors from '../theme/colors';
-import { spacing, typography } from '../theme';
+import { spacing, typography, borderRadius } from '../theme';
 
 export default function GrupScreen() {
     const colorScheme = useColorScheme() ?? 'light';
     const colors = Colors[colorScheme];
 
+    // For now, show empty state (groups will be implemented in T5)
+    const hasGroups = false;
+
+    if (!hasGroups) {
+        return (
+            <View style={[styles.container, { backgroundColor: colors.background }]}>
+                <View style={styles.content}>
+                    <Text style={styles.emoji}>👥</Text>
+                    <Text style={[styles.title, { color: colors.text }]}>
+                        Gruplar
+                    </Text>
+                    <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+                        Henüz bir gruba katılmadınız
+                    </Text>
+
+                    <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                        <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                            Yakında...
+                        </Text>
+                        <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
+                            Arkadaşlarınızla birlikte oruç serisi takibi yapabilecek, birbirinizi motive edebileceksiniz.
+                        </Text>
+                    </View>
+
+                    <View style={styles.featureList}>
+                        <View style={styles.featureItem}>
+                            <Text style={styles.featureEmoji}>🔗</Text>
+                            <Text style={[styles.featureText, { color: colors.textSecondary }]}>
+                                Davet kodu ile gruba katılın
+                            </Text>
+                        </View>
+                        <View style={styles.featureItem}>
+                            <Text style={styles.featureEmoji}>📊</Text>
+                            <Text style={[styles.featureText, { color: colors.textSecondary }]}>
+                                Günlük tamamlanma oranını görün
+                            </Text>
+                        </View>
+                        <View style={styles.featureItem}>
+                            <Text style={styles.featureEmoji}>🔒</Text>
+                            <Text style={[styles.featureText, { color: colors.textSecondary }]}>
+                                Gizlilik öncelikli - sadece durum paylaşılır
+                            </Text>
+                        </View>
+                    </View>
+                </View>
+            </View>
+        );
+    }
+
+    // TODO: Implement groups list in T5
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
             <View style={styles.content}>
-                <Text style={[styles.icon, { color: colors.info }]}>👥</Text>
-                <Text style={[styles.title, { color: colors.text }]}>Grup</Text>
-                <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-                    Arkadaşlarınızla birlikte alışkanlık takibi yapın
-                </Text>
-                <View style={[styles.placeholder, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                    <Text style={[styles.placeholderText, { color: colors.textTertiary }]}>
-                        Grup üyeleri ve aktiviteler burada görünecek
-                    </Text>
-                </View>
+                <Text style={[styles.title, { color: colors.text }]}>Gruplar</Text>
             </View>
         </View>
     );
@@ -35,7 +76,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         padding: spacing.lg,
     },
-    icon: {
+    emoji: {
         fontSize: 64,
         marginBottom: spacing.md,
     },
@@ -48,15 +89,35 @@ const styles = StyleSheet.create({
         textAlign: 'center',
         marginBottom: spacing.xl,
     },
-    placeholder: {
+    emptyCard: {
         width: '100%',
-        padding: spacing.xl,
-        borderRadius: 12,
-        borderWidth: 2,
-        borderStyle: 'dashed',
+        padding: spacing.lg,
+        borderRadius: borderRadius.xl,
+        borderWidth: 1,
+        marginBottom: spacing.xl,
+    },
+    emptyTitle: {
+        ...typography.styles.titleMedium,
+        textAlign: 'center',
+        marginBottom: spacing.sm,
+    },
+    emptyDesc: {
+        ...typography.styles.bodyMedium,
+        textAlign: 'center',
+    },
+    featureList: {
+        width: '100%',
+        gap: spacing.sm,
+    },
+    featureItem: {
+        flexDirection: 'row',
         alignItems: 'center',
     },
-    placeholderText: {
+    featureEmoji: {
+        fontSize: 20,
+        marginRight: spacing.sm,
+    },
+    featureText: {
         ...typography.styles.bodyMedium,
     },
 });
