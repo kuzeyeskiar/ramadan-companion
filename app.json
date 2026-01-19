@@ -13,7 +13,9 @@
       "backgroundColor": "#1E3A5F"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kuzeyeskiar.ramazancompanion",
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
@@ -21,7 +23,9 @@
         "backgroundColor": "#1E3A5F"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.kuzeyeskiar.ramazancompanion",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"
