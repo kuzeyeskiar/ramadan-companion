@@ -1,8 +1,17 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, View, Text, useColorScheme, ScrollView } from 'react-native';
+import {
+    StyleSheet,
+    View,
+    Text,
+    useColorScheme,
+    ScrollView,
+    TouchableOpacity,
+    Share,
+    Alert,
+} from 'react-native';
 import Colors from '../theme/colors';
 import { spacing, typography, borderRadius, shadows } from '../theme';
-import { useStreakStats } from '../lib';
+import { useStreakStats, generateStreakShareText, getStreakEmoji } from '../lib';
 
 export default function StreakScreen() {
     const colorScheme = useColorScheme() ?? 'light';
@@ -30,10 +39,24 @@ export default function StreakScreen() {
         }
     };
 
+    const handleShare = async () => {
+        try {
+            const message = generateStreakShareText({ streak: currentStreak, totalDays });
+            await Share.share({
+                message,
+                title: 'Ramazan Companion - Oruç Serisi',
+            });
+        } catch (error) {
+            if ((error as any).message !== 'User did not share') {
+                Alert.alert('Hata', 'Paylaşım yapılırken bir hata oluştu.');
+            }
+        }
+    };
+
     if (isLoading) {
         return (
             <View style={[styles.container, { backgroundColor: colors.background }]}>
-                <View style={styles.content}>
+                <View style={styles.centerContent}>
                     <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
                         Yükleniyor...
                     </Text>
@@ -47,13 +70,21 @@ export default function StreakScreen() {
             <View style={styles.content}>
                 {/* Streak Display */}
                 <View style={[styles.streakCard, { backgroundColor: colors.surface, ...shadows.lg }]}>
-                    <Text style={styles.fireEmoji}>🔥</Text>
+                    <Text style={styles.fireEmoji}>{getStreakEmoji(currentStreak)}</Text>
                     <Text style={[styles.streakNumber, { color: colors.secondary }]}>
                         {currentStreak}
                     </Text>
                     <Text style={[styles.streakLabel, { color: colors.textSecondary }]}>
                         günlük seri
                     </Text>
+
+                    {/* Share Button */}
+                    <TouchableOpacity
+                        style={[styles.shareButton, { backgroundColor: colors.primary }]}
+                        onPress={handleShare}
+                    >
+                        <Text style={styles.shareButtonText}>📤 Paylaş</Text>
+                    </TouchableOpacity>
                 </View>
 
                 {/* Motivational Message */}
@@ -110,10 +141,13 @@ const styles = StyleSheet.create({
     content: {
         padding: spacing.lg,
     },
+    centerContent: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
     loadingText: {
-        ...typography.styles.bodyLarge,
-        textAlign: 'center',
-        marginTop: spacing.xxl,
+        ...typography.styles.bodyMedium,
     },
     streakCard: {
         alignItems: 'center',
@@ -132,6 +166,17 @@ const styles = StyleSheet.create({
     },
     streakLabel: {
         ...typography.styles.titleMedium,
+        marginBottom: spacing.md,
+    },
+    shareButton: {
+        paddingVertical: spacing.sm,
+        paddingHorizontal: spacing.xl,
+        borderRadius: borderRadius.full,
+    },
+    shareButtonText: {
+        ...typography.styles.labelLarge,
+        color: '#FFFFFF',
+        fontWeight: '600',
     },
     messageBox: {
         padding: spacing.md,
@@ -156,9 +201,9 @@ const styles = StyleSheet.create({
     },
     statCard: {
         flex: 1,
-        alignItems: 'center',
         padding: spacing.lg,
         borderRadius: borderRadius.xl,
+        alignItems: 'center',
     },
     statNumber: {
         ...typography.styles.displayMedium,

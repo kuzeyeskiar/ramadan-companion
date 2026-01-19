@@ -24,6 +24,15 @@ export {
     setOnboardingComplete,
     resetOnboarding,
 } from './onboardingStorage';
+export {
+    getGroups,
+    createGroup,
+    deleteGroup,
+    generateInviteCode,
+    generateDemoMembers,
+    getGroupCompletion,
+} from './groupStorage';
+export type { Group, DemoMember } from './groupStorage';
 
 // Hooks
 export { useSelectedCity } from './useSelectedCity';
@@ -31,6 +40,7 @@ export { useTodayImsakiye } from './useTodayImsakiye';
 export { useCheckIn } from './useCheckIn';
 export { useStreakStats } from './useStreakStats';
 export { useNotificationSettings } from './useNotificationSettings';
+export { useGroups } from './useGroups';
 
 // Services
 export {
@@ -41,3 +51,6 @@ export {
     scheduleAllNotifications,
     rescheduleNotifications,
 } from './notificationService';
+
+// Share
+export { generateStreakShareText, getStreakEmoji } from './streakShareText';
