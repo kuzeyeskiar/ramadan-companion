@@ -3,7 +3,6 @@
  */
 
 import { useMemo } from 'react';
-import { useSelectedCity } from './useSelectedCity';
 import { getTodayTimes, isRamadanPeriod, getCityData } from '../data/imsakiye';
 
 interface UseTodayImsakiyeResult {
@@ -11,34 +10,18 @@ interface UseTodayImsakiyeResult {
     iftar: string | null;
     cityName: string | null;
     isRamadan: boolean;
-    isLoading: boolean;
     hasCity: boolean;
     error: string | null;
 }
 
-export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
-    const { selectedCity, cityName, isLoading } = useSelectedCity();
-
+export const useTodayImsakiye = (selectedCity: string | null): UseTodayImsakiyeResult => {
     const result = useMemo(() => {
-        if (isLoading) {
-            return {
-                sahur: null,
-                iftar: null,
-                cityName: null,
-                isRamadan: false,
-                isLoading: true,
-                hasCity: false,
-                error: null,
-            };
-        }
-
         if (!selectedCity) {
             return {
                 sahur: null,
                 iftar: null,
                 cityName: null,
                 isRamadan: isRamadanPeriod(),
-                isLoading: false,
                 hasCity: false,
                 error: 'Şehir seçilmedi',
             };
@@ -51,7 +34,6 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
                 iftar: null,
                 cityName: null,
                 isRamadan: isRamadanPeriod(),
-                isLoading: false,
                 hasCity: false,
                 error: 'Geçersiz şehir seçimi',
             };
@@ -68,7 +50,6 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
                 iftar: sampleTimes?.iftar || null,
                 cityName: cityData.name,
                 isRamadan: false,
-                isLoading: false,
                 hasCity: true,
                 error: null,
             };
@@ -79,11 +60,10 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
             iftar: todayTimes.iftar,
             cityName: cityData.name,
             isRamadan,
-            isLoading: false,
             hasCity: true,
             error: null,
         };
-    }, [selectedCity, cityName, isLoading]);
+    }, [selectedCity]);
 
     return result;
 };
