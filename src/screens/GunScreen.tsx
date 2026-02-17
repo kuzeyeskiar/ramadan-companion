@@ -10,8 +10,8 @@ export default function GunScreen() {
     const colors = Colors[colorScheme];
     const [showCityPicker, setShowCityPicker] = useState(false);
 
-    const { selectedCity, setCity } = useSelectedCity();
-    const { sahur, iftar, cityName, isRamadan, isLoading, hasCity, error } = useTodayImsakiye();
+    const { selectedCity, setCity, isLoading: cityLoading } = useSelectedCity();
+    const { sahur, iftar, cityName, isRamadan, hasCity, error } = useTodayImsakiye(selectedCity);
     const { isCheckedIn, isLoading: checkInLoading, toggleCheckIn } = useCheckIn();
     const { currentStreak, refresh: refreshStreak } = useStreakStats();
 
@@ -24,7 +24,7 @@ export default function GunScreen() {
         await refreshStreak();
     };
 
-    if (isLoading) {
+    if (cityLoading) {
         return (
             <View style={[styles.container, { backgroundColor: colors.background }]}>
                 <View style={styles.content}>
