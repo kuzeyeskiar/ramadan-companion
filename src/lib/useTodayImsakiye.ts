@@ -3,7 +3,6 @@
  */
 
 import { useMemo } from 'react';
-import { useSelectedCity } from './useSelectedCity';
 import { getTodayTimes, isRamadanPeriod, getCityData } from '../data/imsakiye';
 
 interface UseTodayImsakiyeResult {
@@ -16,8 +15,9 @@ interface UseTodayImsakiyeResult {
     error: string | null;
 }
 
-export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
-    const { selectedCity, cityName, isLoading } = useSelectedCity();
+export const useTodayImsakiye = (selectedCity: string | null, isLoading: boolean): UseTodayImsakiyeResult => {
+    // Optimization: Removed internal useSelectedCity call to prevent redundant state and storage reads.
+    // The hook is now pure and relies on props passed from the parent component.
 
     const result = useMemo(() => {
         if (isLoading) {
@@ -83,7 +83,7 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
             hasCity: true,
             error: null,
         };
-    }, [selectedCity, cityName, isLoading]);
+    }, [selectedCity, isLoading]);
 
     return result;
 };
