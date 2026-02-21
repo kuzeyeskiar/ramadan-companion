@@ -1,9 +1,15 @@
 /**
  * Hook for getting today's imsakiye times
+ *
+ * ⚡ Performance Optimization:
+ * This hook is designed to be pure and accepts state as arguments
+ * rather than instantiating its own storage hooks. This prevents:
+ * 1. Double invocation of useSelectedCity (and its AsyncStorage calls)
+ * 2. State synchronization issues between multiple hook instances
+ * 3. Unnecessary re-renders when parent state updates
  */
 
 import { useMemo } from 'react';
-import { useSelectedCity } from './useSelectedCity';
 import { getTodayTimes, isRamadanPeriod, getCityData } from '../data/imsakiye';
 
 interface UseTodayImsakiyeResult {
@@ -16,9 +22,7 @@ interface UseTodayImsakiyeResult {
     error: string | null;
 }
 
-export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
-    const { selectedCity, cityName, isLoading } = useSelectedCity();
-
+export const useTodayImsakiye = (selectedCity: string | null, isLoading: boolean): UseTodayImsakiyeResult => {
     const result = useMemo(() => {
         if (isLoading) {
             return {
@@ -83,7 +87,7 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
             hasCity: true,
             error: null,
         };
-    }, [selectedCity, cityName, isLoading]);
+    }, [selectedCity, isLoading]);
 
     return result;
 };
