@@ -10,8 +10,8 @@ export default function GunScreen() {
     const colors = Colors[colorScheme];
     const [showCityPicker, setShowCityPicker] = useState(false);
 
-    const { selectedCity, setCity } = useSelectedCity();
-    const { sahur, iftar, cityName, isRamadan, isLoading, hasCity, error } = useTodayImsakiye();
+    const { selectedCity, setCity, isLoading: cityLoading } = useSelectedCity();
+    const { sahur, iftar, cityName, isRamadan, isLoading, hasCity, error } = useTodayImsakiye(selectedCity, cityLoading);
     const { isCheckedIn, isLoading: checkInLoading, toggleCheckIn } = useCheckIn();
     const { currentStreak, refresh: refreshStreak } = useStreakStats();
 

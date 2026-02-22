@@ -3,7 +3,6 @@
  */
 
 import { useMemo } from 'react';
-import { useSelectedCity } from './useSelectedCity';
 import { getTodayTimes, isRamadanPeriod, getCityData } from '../data/imsakiye';
 
 interface UseTodayImsakiyeResult {
@@ -16,11 +15,12 @@ interface UseTodayImsakiyeResult {
     error: string | null;
 }
 
-export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
-    const { selectedCity, cityName, isLoading } = useSelectedCity();
-
+export const useTodayImsakiye = (
+    selectedCity: string | null,
+    isCityLoading: boolean
+): UseTodayImsakiyeResult => {
     const result = useMemo(() => {
-        if (isLoading) {
+        if (isCityLoading) {
             return {
                 sahur: null,
                 iftar: null,
@@ -83,7 +83,7 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
             hasCity: true,
             error: null,
         };
-    }, [selectedCity, cityName, isLoading]);
+    }, [selectedCity, isCityLoading]);
 
     return result;
 };
