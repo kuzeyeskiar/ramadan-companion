@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { StyleSheet, View, Text, TouchableOpacity, useColorScheme } from 'react-native';
 import Colors from '../theme/colors';
 import { spacing, typography, borderRadius, shadows } from '../theme';
-import { useTodayImsakiye, useSelectedCity, useCheckIn, useStreakStats } from '../lib';
+import { useTodayImsakiye, useCheckIn, useStreakStats } from '../lib';
 import { CityPicker } from '../components';
 
 export default function GunScreen() {
@@ -10,8 +10,7 @@ export default function GunScreen() {
     const colors = Colors[colorScheme];
     const [showCityPicker, setShowCityPicker] = useState(false);
 
-    const { selectedCity, setCity } = useSelectedCity();
-    const { sahur, iftar, cityName, isRamadan, isLoading, hasCity, error } = useTodayImsakiye();
+    const { sahur, iftar, cityName, selectedCity, setCity, isRamadan, isLoading, hasCity, error } = useTodayImsakiye();
     const { isCheckedIn, isLoading: checkInLoading, toggleCheckIn } = useCheckIn();
     const { currentStreak, refresh: refreshStreak } = useStreakStats();
 

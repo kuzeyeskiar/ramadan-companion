@@ -10,6 +10,8 @@ interface UseTodayImsakiyeResult {
     sahur: string | null;
     iftar: string | null;
     cityName: string | null;
+    selectedCity: string | null;
+    setCity: (cityId: string) => Promise<void>;
     isRamadan: boolean;
     isLoading: boolean;
     hasCity: boolean;
@@ -17,7 +19,7 @@ interface UseTodayImsakiyeResult {
 }
 
 export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
-    const { selectedCity, cityName, isLoading } = useSelectedCity();
+    const { selectedCity, cityName, isLoading, setCity } = useSelectedCity();
 
     const result = useMemo(() => {
         if (isLoading) {
@@ -25,6 +27,8 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
                 sahur: null,
                 iftar: null,
                 cityName: null,
+                selectedCity: null,
+                setCity,
                 isRamadan: false,
                 isLoading: true,
                 hasCity: false,
@@ -37,6 +41,8 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
                 sahur: null,
                 iftar: null,
                 cityName: null,
+                selectedCity: null,
+                setCity,
                 isRamadan: isRamadanPeriod(),
                 isLoading: false,
                 hasCity: false,
@@ -50,6 +56,8 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
                 sahur: null,
                 iftar: null,
                 cityName: null,
+                selectedCity: null,
+                setCity,
                 isRamadan: isRamadanPeriod(),
                 isLoading: false,
                 hasCity: false,
@@ -67,6 +75,8 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
                 sahur: sampleTimes?.sahur || null,
                 iftar: sampleTimes?.iftar || null,
                 cityName: cityData.name,
+                selectedCity,
+                setCity,
                 isRamadan: false,
                 isLoading: false,
                 hasCity: true,
@@ -78,12 +88,14 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
             sahur: todayTimes.sahur,
             iftar: todayTimes.iftar,
             cityName: cityData.name,
+            selectedCity,
+            setCity,
             isRamadan,
             isLoading: false,
             hasCity: true,
             error: null,
         };
-    }, [selectedCity, cityName, isLoading]);
+    }, [selectedCity, cityName, isLoading, setCity]);
 
     return result;
 };
