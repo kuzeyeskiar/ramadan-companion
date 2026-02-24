@@ -3,7 +3,6 @@
  */
 
 import { useMemo } from 'react';
-import { useSelectedCity } from './useSelectedCity';
 import { getTodayTimes, isRamadanPeriod, getCityData } from '../data/imsakiye';
 
 interface UseTodayImsakiyeResult {
@@ -16,11 +15,9 @@ interface UseTodayImsakiyeResult {
     error: string | null;
 }
 
-export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
-    const { selectedCity, cityName, isLoading } = useSelectedCity();
-
+export const useTodayImsakiye = (selectedCityId: string | null, isCityLoading: boolean): UseTodayImsakiyeResult => {
     const result = useMemo(() => {
-        if (isLoading) {
+        if (isCityLoading) {
             return {
                 sahur: null,
                 iftar: null,
@@ -32,7 +29,7 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
             };
         }
 
-        if (!selectedCity) {
+        if (!selectedCityId) {
             return {
                 sahur: null,
                 iftar: null,
@@ -44,7 +41,7 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
             };
         }
 
-        const cityData = getCityData(selectedCity);
+        const cityData = getCityData(selectedCityId);
         if (!cityData) {
             return {
                 sahur: null,
@@ -57,7 +54,7 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
             };
         }
 
-        const todayTimes = getTodayTimes(selectedCity);
+        const todayTimes = getTodayTimes(selectedCityId);
         const isRamadan = isRamadanPeriod();
 
         if (!todayTimes) {
@@ -83,7 +80,7 @@ export const useTodayImsakiye = (): UseTodayImsakiyeResult => {
             hasCity: true,
             error: null,
         };
-    }, [selectedCity, cityName, isLoading]);
+    }, [selectedCityId, isCityLoading]);
 
     return result;
 };
