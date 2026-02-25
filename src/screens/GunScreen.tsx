@@ -21,7 +21,6 @@ export default function GunScreen() {
 
     const handleCheckIn = async () => {
         await toggleCheckIn();
-        await refreshStreak();
     };
 
     if (isLoading) {

@@ -9,16 +9,38 @@ const STORAGE_KEY = '@ramadan_companion/check_ins';
 
 type CheckInData = Record<string, boolean>;
 
+let memoryCache: CheckInData | null = null;
+const listeners = new Set<() => void>();
+
+/**
+ * Subscribe to check-in changes
+ */
+export const subscribeToCheckIns = (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+        listeners.delete(listener);
+    };
+};
+
+const notifyListeners = () => {
+    listeners.forEach(listener => listener());
+};
+
 /**
  * Get all check-ins from storage
  */
 export const getAllCheckIns = async (): Promise<CheckInData> => {
+    if (memoryCache) {
+        return { ...memoryCache };
+    }
     try {
         const data = await AsyncStorage.getItem(STORAGE_KEY);
         if (data) {
-            return JSON.parse(data) as CheckInData;
+            memoryCache = JSON.parse(data) as CheckInData;
+        } else {
+            memoryCache = {};
         }
-        return {};
+        return { ...memoryCache };
     } catch (error) {
         console.error('Error getting all check-ins:', error);
         return {};
@@ -44,13 +66,20 @@ export const getCheckIn = async (date: string): Promise<boolean> => {
  */
 export const saveCheckIn = async (date: string, checked: boolean): Promise<void> => {
     try {
-        const checkIns = await getAllCheckIns();
-        if (checked) {
-            checkIns[date] = true;
-        } else {
-            delete checkIns[date]; // Remove unchecked dates to save space
+        if (!memoryCache) {
+            await getAllCheckIns();
         }
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(checkIns));
+
+        if (memoryCache) {
+            if (checked) {
+                memoryCache[date] = true;
+            } else {
+                delete memoryCache[date]; // Remove unchecked dates to save space
+            }
+
+            notifyListeners();
+            await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(memoryCache));
+        }
     } catch (error) {
         console.error('Error saving check-in:', error);
         throw error;
@@ -62,6 +91,8 @@ export const saveCheckIn = async (date: string, checked: boolean): Promise<void>
  */
 export const clearAllCheckIns = async (): Promise<void> => {
     try {
+        memoryCache = {};
+        notifyListeners();
         await AsyncStorage.removeItem(STORAGE_KEY);
     } catch (error) {
         console.error('Error clearing check-ins:', error);

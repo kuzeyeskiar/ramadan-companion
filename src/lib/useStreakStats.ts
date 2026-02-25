@@ -11,7 +11,8 @@ import { useState, useEffect, useCallback } from 'react';
 import {
     getAllCheckIns,
     getTodayDateString,
-    getYesterdayDateString
+    getYesterdayDateString,
+    subscribeToCheckIns
 } from './checkInStorage';
 
 interface UseStreakStatsResult {
@@ -48,7 +49,7 @@ export const useStreakStats = (): UseStreakStatsResult => {
 
     const calculateStats = useCallback(async () => {
         try {
-            setIsLoading(true);
+            // Note: with cache, this is now synchronous-like fast
             const checkIns = await getAllCheckIns();
 
             // Calculate total days
@@ -79,7 +80,16 @@ export const useStreakStats = (): UseStreakStatsResult => {
     }, []);
 
     useEffect(() => {
-        calculateStats();
+        calculateStats(); // Initial load
+
+        // Subscribe to changes to auto-update
+        const unsubscribe = subscribeToCheckIns(() => {
+            calculateStats();
+        });
+
+        return () => {
+            unsubscribe();
+        };
     }, [calculateStats]);
 
     return {
