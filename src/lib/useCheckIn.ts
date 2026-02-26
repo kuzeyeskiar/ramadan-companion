@@ -6,7 +6,8 @@ import { useState, useEffect, useCallback } from 'react';
 import {
     getCheckIn,
     saveCheckIn,
-    getTodayDateString
+    getTodayDateString,
+    subscribeToCheckIns
 } from './checkInStorage';
 
 interface UseCheckInResult {
@@ -21,22 +22,23 @@ export const useCheckIn = (): UseCheckInResult => {
     const [isCheckedIn, setIsCheckedIn] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
 
-    // Load today's check-in status on mount
-    useEffect(() => {
-        const loadCheckIn = async () => {
-            try {
-                const today = getTodayDateString();
-                const checked = await getCheckIn(today);
-                setIsCheckedIn(checked);
-            } catch (error) {
-                console.error('Error loading check-in:', error);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-
-        loadCheckIn();
+    const loadCheckIn = useCallback(async () => {
+        try {
+            const today = getTodayDateString();
+            const checked = await getCheckIn(today);
+            setIsCheckedIn(checked);
+        } catch (error) {
+            console.error('Error loading check-in:', error);
+        } finally {
+            setIsLoading(false);
+        }
     }, []);
+
+    // Load today's check-in status on mount and subscribe to changes
+    useEffect(() => {
+        loadCheckIn();
+        return subscribeToCheckIns(loadCheckIn);
+    }, [loadCheckIn]);
 
     const checkIn = useCallback(async () => {
         try {
