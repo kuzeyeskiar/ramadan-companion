@@ -11,7 +11,8 @@ import { useState, useEffect, useCallback } from 'react';
 import {
     getAllCheckIns,
     getTodayDateString,
-    getYesterdayDateString
+    getYesterdayDateString,
+    subscribeToCheckIns
 } from './checkInStorage';
 
 interface UseStreakStatsResult {
@@ -46,9 +47,9 @@ export const useStreakStats = (): UseStreakStatsResult => {
     const [totalDays, setTotalDays] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
 
-    const calculateStats = useCallback(async () => {
+    const calculateStats = useCallback(async (silent = false) => {
         try {
-            setIsLoading(true);
+            if (!silent) setIsLoading(true);
             const checkIns = await getAllCheckIns();
 
             // Calculate total days
@@ -74,12 +75,15 @@ export const useStreakStats = (): UseStreakStatsResult => {
         } catch (error) {
             console.error('Error calculating streak stats:', error);
         } finally {
-            setIsLoading(false);
+            if (!silent) setIsLoading(false);
         }
     }, []);
 
+    // Initial load and subscription
     useEffect(() => {
         calculateStats();
+        // Subscribe to changes, update silently to avoid flickering
+        return subscribeToCheckIns(() => calculateStats(true));
     }, [calculateStats]);
 
     return {
