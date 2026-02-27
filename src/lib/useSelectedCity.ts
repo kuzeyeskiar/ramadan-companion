@@ -1,5 +1,7 @@
 /**
  * Hook for managing selected city state
+ * Uses a global singleton state to synchronize across components
+ * and reduce AsyncStorage reads.
  */
 
 import { useState, useEffect, useCallback } from 'react';
@@ -13,38 +15,79 @@ interface UseSelectedCityResult {
     setCity: (cityId: string) => Promise<void>;
 }
 
-export const useSelectedCity = (): UseSelectedCityResult => {
-    const [selectedCity, setSelectedCity] = useState<string | null>(null);
-    const [cityName, setCityName] = useState<string | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
+// Global state
+let globalSelectedCity: string | null = null;
+let globalCityName: string | null = null;
+let globalIsLoading = true;
+const listeners = new Set<() => void>();
 
-    // Load saved city on mount
+// Initialize state from storage
+const init = async () => {
+    try {
+        const savedCity = await getSelectedCity();
+        if (savedCity) {
+            const cityData = getCityData(savedCity);
+            globalSelectedCity = savedCity;
+            globalCityName = cityData?.name || null;
+        }
+    } catch (error) {
+        console.error('Error loading saved city:', error);
+    } finally {
+        globalIsLoading = false;
+        notifyListeners();
+    }
+};
+
+// Start initialization immediately
+init();
+
+const notifyListeners = () => {
+    listeners.forEach((listener) => listener());
+};
+
+export const useSelectedCity = (): UseSelectedCityResult => {
+    const [state, setState] = useState({
+        selectedCity: globalSelectedCity,
+        cityName: globalCityName,
+        isLoading: globalIsLoading,
+    });
+
     useEffect(() => {
-        const loadCity = async () => {
-            try {
-                const savedCity = await getSelectedCity();
-                if (savedCity) {
-                    const cityData = getCityData(savedCity);
-                    setSelectedCity(savedCity);
-                    setCityName(cityData?.name || null);
+        const listener = () => {
+            setState((prevState) => {
+                if (
+                    prevState.selectedCity === globalSelectedCity &&
+                    prevState.cityName === globalCityName &&
+                    prevState.isLoading === globalIsLoading
+                ) {
+                    return prevState;
                 }
-            } catch (error) {
-                console.error('Error loading saved city:', error);
-            } finally {
-                setIsLoading(false);
-            }
+                return {
+                    selectedCity: globalSelectedCity,
+                    cityName: globalCityName,
+                    isLoading: globalIsLoading,
+                };
+            });
         };
 
-        loadCity();
+        listeners.add(listener);
+        // Ensure we have the latest state in case it changed before subscription
+        listener();
+
+        return () => {
+            listeners.delete(listener);
+        };
     }, []);
 
-    // Save city and update state
     const setCity = useCallback(async (cityId: string) => {
         try {
-            await saveSelectedCity(cityId);
+            // Optimistic update
             const cityData = getCityData(cityId);
-            setSelectedCity(cityId);
-            setCityName(cityData?.name || null);
+            globalSelectedCity = cityId;
+            globalCityName = cityData?.name || null;
+            notifyListeners();
+
+            await saveSelectedCity(cityId);
         } catch (error) {
             console.error('Error saving city:', error);
             throw error;
@@ -52,9 +95,7 @@ export const useSelectedCity = (): UseSelectedCityResult => {
     }, []);
 
     return {
-        selectedCity,
-        cityName,
-        isLoading,
+        ...state,
         setCity,
     };
 };
