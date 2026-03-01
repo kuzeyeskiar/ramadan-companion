@@ -49,67 +49,38 @@ const generateDays = (sahurBase: number, iftarBase: number): DayTimes[] => {
     return days;
 };
 
+const createCityData = (name: string, sahurBase: number, iftarBase: number): CityData => {
+    let cachedDays: DayTimes[] | null = null;
+    return {
+        name,
+        get days() {
+            if (!cachedDays) {
+                // ⚡ Bolt: Lazy load days array to significantly improve app startup performance.
+                // Instead of generating 30 days * 15 cities synchronously on module load,
+                // we only generate the days for a specific city when it's first accessed.
+                cachedDays = generateDays(sahurBase, iftarBase);
+            }
+            return cachedDays;
+        }
+    };
+};
+
 export const imsakiyeData: ImsakiyeData = {
-    istanbul: {
-        name: 'İstanbul',
-        days: generateDays(6 * 60 + 15, 17 * 60 + 52), // 06:15 sahur, 17:52 iftar start
-    },
-    ankara: {
-        name: 'Ankara',
-        days: generateDays(6 * 60 + 5, 17 * 60 + 48),
-    },
-    izmir: {
-        name: 'İzmir',
-        days: generateDays(6 * 60 + 22, 18 * 60 + 0),
-    },
-    bursa: {
-        name: 'Bursa',
-        days: generateDays(6 * 60 + 17, 17 * 60 + 54),
-    },
-    antalya: {
-        name: 'Antalya',
-        days: generateDays(6 * 60 + 12, 17 * 60 + 55),
-    },
-    adana: {
-        name: 'Adana',
-        days: generateDays(5 * 60 + 58, 17 * 60 + 42),
-    },
-    konya: {
-        name: 'Konya',
-        days: generateDays(6 * 60 + 5, 17 * 60 + 48),
-    },
-    gaziantep: {
-        name: 'Gaziantep',
-        days: generateDays(5 * 60 + 48, 17 * 60 + 35),
-    },
-    diyarbakir: {
-        name: 'Diyarbakır',
-        days: generateDays(5 * 60 + 40, 17 * 60 + 28),
-    },
-    kayseri: {
-        name: 'Kayseri',
-        days: generateDays(5 * 60 + 58, 17 * 60 + 42),
-    },
-    samsun: {
-        name: 'Samsun',
-        days: generateDays(5 * 60 + 55, 17 * 60 + 38),
-    },
-    trabzon: {
-        name: 'Trabzon',
-        days: generateDays(5 * 60 + 45, 17 * 60 + 30),
-    },
-    erzurum: {
-        name: 'Erzurum',
-        days: generateDays(5 * 60 + 35, 17 * 60 + 22),
-    },
-    eskisehir: {
-        name: 'Eskişehir',
-        days: generateDays(6 * 60 + 10, 17 * 60 + 52),
-    },
-    mersin: {
-        name: 'Mersin',
-        days: generateDays(6 * 60 + 0, 17 * 60 + 45),
-    },
+    istanbul: createCityData('İstanbul', 6 * 60 + 15, 17 * 60 + 52), // 06:15 sahur, 17:52 iftar start
+    ankara: createCityData('Ankara', 6 * 60 + 5, 17 * 60 + 48),
+    izmir: createCityData('İzmir', 6 * 60 + 22, 18 * 60 + 0),
+    bursa: createCityData('Bursa', 6 * 60 + 17, 17 * 60 + 54),
+    antalya: createCityData('Antalya', 6 * 60 + 12, 17 * 60 + 55),
+    adana: createCityData('Adana', 5 * 60 + 58, 17 * 60 + 42),
+    konya: createCityData('Konya', 6 * 60 + 5, 17 * 60 + 48),
+    gaziantep: createCityData('Gaziantep', 5 * 60 + 48, 17 * 60 + 35),
+    diyarbakir: createCityData('Diyarbakır', 5 * 60 + 40, 17 * 60 + 28),
+    kayseri: createCityData('Kayseri', 5 * 60 + 58, 17 * 60 + 42),
+    samsun: createCityData('Samsun', 5 * 60 + 55, 17 * 60 + 38),
+    trabzon: createCityData('Trabzon', 5 * 60 + 45, 17 * 60 + 30),
+    erzurum: createCityData('Erzurum', 5 * 60 + 35, 17 * 60 + 22),
+    eskisehir: createCityData('Eskişehir', 6 * 60 + 10, 17 * 60 + 52),
+    mersin: createCityData('Mersin', 6 * 60 + 0, 17 * 60 + 45),
 };
 
 // Get list of cities for picker
