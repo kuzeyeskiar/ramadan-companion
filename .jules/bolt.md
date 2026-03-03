@@ -1,0 +1,3 @@
+## 2024-05-24 - React Native AsyncStorage Bottlenecks
+**Learning:** Frequent reads from `AsyncStorage` block performance in React Native since every call must serialize data and cross the asynchronous native bridge. When called in hooks (like `getCheckIn` inside `useCheckIn` on mount), this introduces redundant I/O, delays, and JSON parsing overhead on every access.
+**Action:** Always implement an in-memory cache layer (`let cache = null`) and a singleton promise (`initPromise`) to handle concurrent reads when using `AsyncStorage` for frequently accessed data like user check-ins or application settings. Return shallow copies (`{ ...cache }`) from the cache to prevent shared mutable state bugs.
