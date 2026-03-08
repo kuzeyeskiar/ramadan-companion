@@ -9,20 +9,39 @@ const STORAGE_KEY = '@ramadan_companion/check_ins';
 
 type CheckInData = Record<string, boolean>;
 
+let checkInCache: CheckInData | null = null;
+let initPromise: Promise<CheckInData> | null = null;
+
 /**
  * Get all check-ins from storage
+ * ⚡ Bolt: Caches the check-ins in memory to reduce AsyncStorage I/O and JSON.parse overhead.
+ * Uses initPromise to coalesce concurrent calls during startup.
  */
 export const getAllCheckIns = async (): Promise<CheckInData> => {
-    try {
-        const data = await AsyncStorage.getItem(STORAGE_KEY);
-        if (data) {
-            return JSON.parse(data) as CheckInData;
-        }
-        return {};
-    } catch (error) {
-        console.error('Error getting all check-ins:', error);
-        return {};
+    if (checkInCache) {
+        return { ...checkInCache }; // Return shallow copy to prevent mutation bugs
     }
+
+    if (!initPromise) {
+        initPromise = (async () => {
+            try {
+                const data = await AsyncStorage.getItem(STORAGE_KEY);
+                if (data) {
+                    checkInCache = JSON.parse(data) as CheckInData;
+                } else {
+                    checkInCache = {};
+                }
+                return { ...checkInCache };
+            } catch (error) {
+                console.error('Error getting all check-ins:', error);
+                return {};
+            } finally {
+                initPromise = null;
+            }
+        })();
+    }
+
+    return initPromise;
 };
 
 /**
@@ -50,6 +69,10 @@ export const saveCheckIn = async (date: string, checked: boolean): Promise<void>
         } else {
             delete checkIns[date]; // Remove unchecked dates to save space
         }
+
+        // Update cache immediately
+        checkInCache = { ...checkIns };
+
         await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(checkIns));
     } catch (error) {
         console.error('Error saving check-in:', error);
@@ -62,6 +85,7 @@ export const saveCheckIn = async (date: string, checked: boolean): Promise<void>
  */
 export const clearAllCheckIns = async (): Promise<void> => {
     try {
+        checkInCache = null;
         await AsyncStorage.removeItem(STORAGE_KEY);
     } catch (error) {
         console.error('Error clearing check-ins:', error);
