@@ -3,7 +3,7 @@
  * Allows user to select their city for imsakiye times
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -51,13 +51,16 @@ export default function CityPicker({
         );
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    // ⚡ Bolt: Memoized handleSelect to prevent re-creating the function on every render
+    const handleSelect = useCallback((cityId: string) => {
         onSelect(cityId);
         setSearchQuery('');
         onClose();
-    };
+    }, [onSelect, onClose]);
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    // ⚡ Bolt: Memoized renderItem to prevent unnecessary re-renders of list items during filtering
+    // Expected Impact: Reduces re-renders of list items significantly when typing in the search box
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -86,7 +89,11 @@ export default function CityPicker({
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
+
+    // ⚡ Bolt: Memoized auxiliary functional props for FlatList to avoid constant prop changes
+    const keyExtractor = useCallback((item: { id: string }) => item.id, []);
+    const renderSeparator = useCallback(() => <View style={styles.separator} />, []);
 
     return (
         <Modal
@@ -125,9 +132,9 @@ export default function CityPicker({
                 <FlatList
                     data={filteredCities}
                     renderItem={renderCity}
-                    keyExtractor={(item) => item.id}
+                    keyExtractor={keyExtractor}
                     contentContainerStyle={styles.listContent}
-                    ItemSeparatorComponent={() => <View style={styles.separator} />}
+                    ItemSeparatorComponent={renderSeparator}
                     ListEmptyComponent={
                         <View style={styles.emptyContainer}>
                             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
