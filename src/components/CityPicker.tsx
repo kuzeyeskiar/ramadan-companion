@@ -3,7 +3,7 @@
  * Allows user to select their city for imsakiye times
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -51,13 +51,13 @@ export default function CityPicker({
         );
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    const handleSelect = useCallback((cityId: string) => {
         onSelect(cityId);
         setSearchQuery('');
         onClose();
-    };
+    }, [onSelect, onClose]);
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -86,7 +86,17 @@ export default function CityPicker({
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
+
+    const keyExtractor = useCallback((item: { id: string }) => item.id, []);
+    const ItemSeparatorComponent = useCallback(() => <View style={styles.separator} />, []);
+    const ListEmptyComponent = useCallback(() => (
+        <View style={styles.emptyContainer}>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                Şehir bulunamadı
+            </Text>
+        </View>
+    ), [colors.textSecondary]);
 
     return (
         <Modal
@@ -122,19 +132,14 @@ export default function CityPicker({
                     />
                 </View>
 
+                {/* ⚡ Bolt: Memoized FlatList functional props to prevent unnecessary re-renders */}
                 <FlatList
                     data={filteredCities}
                     renderItem={renderCity}
-                    keyExtractor={(item) => item.id}
+                    keyExtractor={keyExtractor}
                     contentContainerStyle={styles.listContent}
-                    ItemSeparatorComponent={() => <View style={styles.separator} />}
-                    ListEmptyComponent={
-                        <View style={styles.emptyContainer}>
-                            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                                Şehir bulunamadı
-                            </Text>
-                        </View>
-                    }
+                    ItemSeparatorComponent={ItemSeparatorComponent}
+                    ListEmptyComponent={ListEmptyComponent}
                 />
             </SafeAreaView>
         </Modal>
