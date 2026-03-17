@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -32,17 +32,19 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         );
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    // ⚡ Bolt: Memoized handlers to prevent unnecessary re-creations
+    const handleSelect = useCallback((cityId: string) => {
         setSelectedCity(cityId);
-    };
+    }, []);
 
-    const handleContinue = async () => {
+    const handleContinue = useCallback(async () => {
         if (!selectedCity) return;
         await saveSelectedCity(selectedCity);
         onComplete();
-    };
+    }, [selectedCity, onComplete]);
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    // ⚡ Bolt: Memoized renderItem to prevent FlatList items from re-rendering unless selectedCity or colors change
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -71,7 +73,11 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
+
+    // ⚡ Bolt: Memoized keyExtractor and ItemSeparatorComponent for FlatList optimization
+    const keyExtractor = useCallback((item: { id: string; name: string }) => item.id, []);
+    const ItemSeparatorComponent = useCallback(() => <View style={styles.separator} />, []);
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -110,9 +116,9 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
             <FlatList
                 data={filteredCities}
                 renderItem={renderCity}
-                keyExtractor={(item) => item.id}
+                keyExtractor={keyExtractor}
                 contentContainerStyle={styles.listContent}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                ItemSeparatorComponent={ItemSeparatorComponent}
                 showsVerticalScrollIndicator={false}
             />
 
