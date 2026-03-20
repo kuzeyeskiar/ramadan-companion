@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -32,9 +32,9 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         );
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    const handleSelect = useCallback((cityId: string) => {
         setSelectedCity(cityId);
-    };
+    }, []);
 
     const handleContinue = async () => {
         if (!selectedCity) return;
@@ -42,7 +42,11 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         onComplete();
     };
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    // Performance Optimization: Memoize FlatList props to prevent unnecessary re-renders
+    const keyExtractor = useCallback((item: { id: string }) => item.id, []);
+    const ItemSeparatorComponent = useCallback(() => <View style={styles.separator} />, []);
+
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -71,7 +75,7 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [colors, selectedCity, handleSelect]);
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -110,9 +114,9 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
             <FlatList
                 data={filteredCities}
                 renderItem={renderCity}
-                keyExtractor={(item) => item.id}
+                keyExtractor={keyExtractor}
                 contentContainerStyle={styles.listContent}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                ItemSeparatorComponent={ItemSeparatorComponent}
                 showsVerticalScrollIndicator={false}
             />
 
