@@ -1,0 +1,3 @@
+## 2024-05-18 - [Optimizing React Native FlatLists]
+**Learning:** In React Native Expo projects, inline functions passed to `FlatList` props like `renderItem`, `keyExtractor`, and `ItemSeparatorComponent` cause unnecessary re-renders of the list items on every parent component render (e.g., when search input changes).
+**Action:** Always extract stable props like `keyExtractor` and static `ItemSeparatorComponent`s outside of the component body. Wrap complex render functions like `renderItem` and any inner dependency functions (like event handlers) with `useCallback`, ensuring correct dependency arrays.
