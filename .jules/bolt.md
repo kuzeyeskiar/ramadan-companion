@@ -1,0 +1,3 @@
+## 2026-04-19 - [FlatList Optimization]
+**Learning:** Found an anti-pattern in `src/components/CityPicker.tsx` where functions (`renderItem`, `keyExtractor`, `ItemSeparatorComponent`) were defined inline within a React Native `FlatList`. This caused new function instances on every render, leading to unnecessary re-renders when the search input changed.
+**Action:** When working with React Native lists, always ensure that static functions (`keyExtractor`, `ItemSeparatorComponent`) are hoisted outside the component, and dependent callbacks (`renderItem`) are memoized using `useCallback` to maintain stable references.
