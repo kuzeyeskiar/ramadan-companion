@@ -1,0 +1,3 @@
+## 2026-04-21 - FlatList Re-render Bottlenecks
+**Learning:** React Native `FlatList` components within modals or onboarding flows (`CityPicker`, `CitySelectionScreen`) were passing anonymous functions for `keyExtractor` and `ItemSeparatorComponent`, causing unnecessary hook overhead and loss of stable references, leading to excessive re-renders during state updates (like typing in a search input).
+**Action:** Always hoist static functional props for `FlatList` outside the component scope and wrap inline render/event handler functions in `useCallback` when optimizing list rendering performance.
