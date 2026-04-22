@@ -1,0 +1,3 @@
+## 2024-05-15 - React Native FlatList Optimization
+**Learning:** Optimizing `FlatList` components in this codebase frequently involves hoisting static functional props (`keyExtractor`, `ItemSeparatorComponent`) completely outside the functional component and memoizing `renderItem` using `useCallback`. This guarantees stable references across renders, reducing hook overhead and eliminating unnecessary re-renders of the list items.
+**Action:** When working on performance, actively search for `FlatList` implementations. Ensure that functional props are either hoisted or memoized with `useCallback` (along with any inner functions like event handlers) as a standard practice for optimization.
