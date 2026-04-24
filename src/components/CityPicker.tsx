@@ -3,7 +3,7 @@
  * Allows user to select their city for imsakiye times
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -25,6 +25,11 @@ interface CityPickerProps {
     onSelect: (cityId: string) => void;
     onClose: () => void;
 }
+
+// ⚡ Bolt Performance Optimization: Hoisted static functions outside component to avoid recreation
+const keyExtractor = (item: { id: string }) => item.id;
+// We can't define ItemSeparator here directly because it needs `styles`, which is defined at the bottom.
+// We'll move it below `styles`.
 
 export default function CityPicker({
     visible,
@@ -51,13 +56,15 @@ export default function CityPicker({
         );
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    // ⚡ Bolt Performance Optimization: Memoized callback to prevent recreating on every render
+    const handleSelect = useCallback((cityId: string) => {
         onSelect(cityId);
         setSearchQuery('');
         onClose();
-    };
+    }, [onSelect, onClose]);
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    // ⚡ Bolt Performance Optimization: Memoized renderItem to prevent FlatList re-renders
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -86,7 +93,7 @@ export default function CityPicker({
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
 
     return (
         <Modal
@@ -125,9 +132,9 @@ export default function CityPicker({
                 <FlatList
                     data={filteredCities}
                     renderItem={renderCity}
-                    keyExtractor={(item) => item.id}
+                    keyExtractor={keyExtractor}
                     contentContainerStyle={styles.listContent}
-                    ItemSeparatorComponent={() => <View style={styles.separator} />}
+                    ItemSeparatorComponent={ItemSeparator}
                     ListEmptyComponent={
                         <View style={styles.emptyContainer}>
                             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
@@ -204,3 +211,6 @@ const styles = StyleSheet.create({
         ...typography.styles.bodyMedium,
     },
 });
+
+// ⚡ Bolt Performance Optimization: Hoisted static functions outside component to avoid recreation
+const ItemSeparator = () => <View style={styles.separator} />;
