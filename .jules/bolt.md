@@ -1,0 +1,3 @@
+## 2024-04-26 - [FlatList Prop Instability]
+**Learning:** In React Native, inline functions and components in `FlatList` props (like `renderItem`, `keyExtractor`, `ItemSeparatorComponent`) cause constant re-rendering of the entire list whenever the parent state changes (e.g., when `selectedCity` updates in `CityPicker.tsx` and `CitySelectionScreen.tsx`).
+**Action:** Always memoize functional props like `renderItem` with `useCallback` and hoist static functions like `keyExtractor` and `ItemSeparatorComponent` completely outside the component to guarantee stable references and avoid hook overhead.
