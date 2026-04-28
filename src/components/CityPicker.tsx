@@ -3,7 +3,7 @@
  * Allows user to select their city for imsakiye times
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -51,13 +51,16 @@ export default function CityPicker({
         );
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    // ⚡ Bolt Optimization: Memoize handleSelect to prevent recreation on search input change
+    const handleSelect = useCallback((cityId: string) => {
         onSelect(cityId);
         setSearchQuery('');
         onClose();
-    };
+    }, [onSelect, onClose]);
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    // ⚡ Bolt Optimization: Memoize renderItem to prevent FlatList from unnecessarily re-rendering items
+    // Expected impact: Significant reduction in JS thread usage during search filtering
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -86,7 +89,10 @@ export default function CityPicker({
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
+
+    // ⚡ Bolt Optimization: Memoize keyExtractor to maintain stable reference
+    const keyExtractor = useCallback((item: { id: string }) => item.id, []);
 
     return (
         <Modal
@@ -125,9 +131,9 @@ export default function CityPicker({
                 <FlatList
                     data={filteredCities}
                     renderItem={renderCity}
-                    keyExtractor={(item) => item.id}
+                    keyExtractor={keyExtractor}
                     contentContainerStyle={styles.listContent}
-                    ItemSeparatorComponent={() => <View style={styles.separator} />}
+                    ItemSeparatorComponent={ItemSeparator}
                     ListEmptyComponent={
                         <View style={styles.emptyContainer}>
                             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
@@ -204,3 +210,6 @@ const styles = StyleSheet.create({
         ...typography.styles.bodyMedium,
     },
 });
+
+// ⚡ Bolt Optimization: Hoist static component to guarantee stable reference
+const ItemSeparator = () => <View style={styles.separator} />;
