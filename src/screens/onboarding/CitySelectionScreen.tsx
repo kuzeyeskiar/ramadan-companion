@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -32,9 +32,11 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         );
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    // ⚡ Bolt Optimization: Memoize handleSelect to prevent recreating the function on every render
+    // Impact: Prevents unnecessary child component re-renders when searchQuery changes.
+    const handleSelect = useCallback((cityId: string) => {
         setSelectedCity(cityId);
-    };
+    }, [setSelectedCity]);
 
     const handleContinue = async () => {
         if (!selectedCity) return;
@@ -42,7 +44,9 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         onComplete();
     };
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    // ⚡ Bolt Optimization: Memoize renderItem to ensure stable reference for FlatList
+    // Impact: Drastically reduces re-renders for large lists, preventing frame drops during scrolling.
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -71,7 +75,7 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -110,9 +114,9 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
             <FlatList
                 data={filteredCities}
                 renderItem={renderCity}
-                keyExtractor={(item) => item.id}
+                keyExtractor={keyExtractor}
                 contentContainerStyle={styles.listContent}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                ItemSeparatorComponent={ItemSeparator}
                 showsVerticalScrollIndicator={false}
             />
 
@@ -138,6 +142,11 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         </View>
     );
 }
+
+// ⚡ Bolt Optimization: Hoist static functions outside component to guarantee stable references
+// Impact: Prevents hook overhead and ensures FlatList doesn't recreate list structure on render.
+const keyExtractor = (item: { id: string }) => item.id;
+const ItemSeparator = () => <View style={styles.separator} />;
 
 const styles = StyleSheet.create({
     container: {
