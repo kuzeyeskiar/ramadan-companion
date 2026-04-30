@@ -1,0 +1,3 @@
+## 2024-05-24 - FlatList renderItem Memoization Learning
+**Learning:** Optimizing `FlatList` in React Native involves more than just wrapping `renderItem` with `useCallback`. Props like `ItemSeparatorComponent` passed as inline arrow functions `() => <View />` create a new component instance on every single render. This forces React to unmount and remount these separators constantly, destroying their underlying views.
+**Action:** When optimizing `FlatList`, ensure static functional props like `keyExtractor` and `ItemSeparatorComponent` are completely hoisted outside the component body to guarantee stable references and eliminate unnecessary re-rendering overhead.

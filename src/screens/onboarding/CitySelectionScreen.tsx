@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -12,6 +12,10 @@ import Colors from '../../theme/colors';
 import { spacing, typography, borderRadius, shadows } from '../../theme';
 import { getCityList } from '../../data/imsakiye';
 import { saveSelectedCity } from '../../lib/storage';
+
+// Hoisted outside component for stable reference (Bolt optimization)
+const keyExtractor = (item: { id: string }) => item.id;
+const ItemSeparator = () => <View style={styles.separator} />;
 
 interface CitySelectionScreenProps {
     onComplete: () => void;
@@ -32,9 +36,10 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         );
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    // Memoized to prevent recreation on every render (Bolt optimization)
+    const handleSelect = useCallback((cityId: string) => {
         setSelectedCity(cityId);
-    };
+    }, []);
 
     const handleContinue = async () => {
         if (!selectedCity) return;
@@ -42,7 +47,8 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         onComplete();
     };
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    // Memoized to prevent re-rendering all items when typing in search (Bolt optimization)
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -71,7 +77,7 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -110,9 +116,9 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
             <FlatList
                 data={filteredCities}
                 renderItem={renderCity}
-                keyExtractor={(item) => item.id}
+                keyExtractor={keyExtractor}
                 contentContainerStyle={styles.listContent}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                ItemSeparatorComponent={ItemSeparator}
                 showsVerticalScrollIndicator={false}
             />
 
