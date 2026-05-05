@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback, memo } from 'react';
 import {
     StyleSheet,
     View,
@@ -17,6 +17,45 @@ interface CitySelectionScreenProps {
     onComplete: () => void;
 }
 
+
+// ⚡ Bolt Optimization: Extracted outside component to prevent recreation on every render
+const keyExtractor = (item: { id: string }) => item.id;
+const ItemSeparator = () => <View style={styles.separator} />;
+
+// ⚡ Bolt Optimization: Memoized list item to prevent re-renders when parent state changes
+const CitySelectionItem = memo(({ item, isSelected, onSelect, colors }: {
+    item: { id: string; name: string };
+    isSelected: boolean;
+    onSelect: (id: string) => void;
+    colors: any;
+}) => (
+    <TouchableOpacity
+        style={[
+            styles.cityItem,
+            {
+                backgroundColor: isSelected ? colors.primary + '20' : colors.surface,
+                borderColor: isSelected ? colors.primary : colors.border,
+            },
+        ]}
+        onPress={() => onSelect(item.id)}
+    >
+        <Text
+            style={[
+                styles.cityName,
+                {
+                    color: isSelected ? colors.primary : colors.text,
+                    fontWeight: isSelected ? '600' : '400',
+                },
+            ]}
+        >
+            {item.name}
+        </Text>
+        {isSelected && (
+            <Text style={[styles.checkmark, { color: colors.primary }]}>✓</Text>
+        )}
+    </TouchableOpacity>
+));
+
 export default function CitySelectionScreen({ onComplete }: CitySelectionScreenProps) {
     const colorScheme = useColorScheme() ?? 'light';
     const colors = Colors[colorScheme];
@@ -32,9 +71,9 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         );
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    const handleSelect = useCallback((cityId: string) => {
         setSelectedCity(cityId);
-    };
+    }, []);
 
     const handleContinue = async () => {
         if (!selectedCity) return;
@@ -42,36 +81,14 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         onComplete();
     };
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
-        const isSelected = item.id === selectedCity;
-        return (
-            <TouchableOpacity
-                style={[
-                    styles.cityItem,
-                    {
-                        backgroundColor: isSelected ? colors.primary + '20' : colors.surface,
-                        borderColor: isSelected ? colors.primary : colors.border,
-                    },
-                ]}
-                onPress={() => handleSelect(item.id)}
-            >
-                <Text
-                    style={[
-                        styles.cityName,
-                        {
-                            color: isSelected ? colors.primary : colors.text,
-                            fontWeight: isSelected ? '600' : '400',
-                        },
-                    ]}
-                >
-                    {item.name}
-                </Text>
-                {isSelected && (
-                    <Text style={[styles.checkmark, { color: colors.primary }]}>✓</Text>
-                )}
-            </TouchableOpacity>
-        );
-    };
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => (
+        <CitySelectionItem
+            item={item}
+            isSelected={item.id === selectedCity}
+            onSelect={handleSelect}
+            colors={colors}
+        />
+    ), [selectedCity, handleSelect, colors]);
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -110,9 +127,13 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
             <FlatList
                 data={filteredCities}
                 renderItem={renderCity}
-                keyExtractor={(item) => item.id}
+                keyExtractor={keyExtractor}
                 contentContainerStyle={styles.listContent}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                ItemSeparatorComponent={ItemSeparator}
+                // ⚡ Bolt Optimization: Added performance props to reduce initial render work and memory usage
+                initialNumToRender={15}
+                maxToRenderPerBatch={10}
+                windowSize={5}
                 showsVerticalScrollIndicator={false}
             />
 

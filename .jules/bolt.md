@@ -1,0 +1,3 @@
+## 2024-05-05 - FlatList Optimization Best Practices
+**Learning:** For React Native `FlatList` components, merely wrapping `renderItem` in `useCallback` is insufficient if the rendered component itself is not memoized or if dependencies like `keyExtractor` and `ItemSeparatorComponent` are defined inline. Inline definitions cause the props to change reference on every render, defeating `useCallback`.
+**Action:** Always extract static functional props like `keyExtractor` and `ItemSeparatorComponent` entirely outside the component scope. Ensure the item rendered by `renderItem` is wrapped in `React.memo` to prevent cascading re-renders.
