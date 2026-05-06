@@ -1,0 +1,3 @@
+## 2024-06-25 - React Native FlatList Performance Optimization
+**Learning:** In React Native, `FlatList` components are highly susceptible to unnecessary re-renders when functional props like `renderItem`, `keyExtractor`, or `ItemSeparatorComponent` are defined inline or fail to maintain stable references across component renders.
+**Action:** Always memoize functional props passed to `FlatList` (e.g., using `useCallback` for `renderItem` with correctly specified dependencies). Hoist purely static functions like `keyExtractor` and separator components completely outside the React component scope to guarantee stable references and avoid hook overhead.
