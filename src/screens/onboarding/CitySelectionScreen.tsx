@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -17,6 +17,9 @@ interface CitySelectionScreenProps {
     onComplete: () => void;
 }
 
+// Hoisted static keyExtractor to avoid unnecessary recreations
+const keyExtractor = (item: { id: string; name: string }) => item.id;
+
 export default function CitySelectionScreen({ onComplete }: CitySelectionScreenProps) {
     const colorScheme = useColorScheme() ?? 'light';
     const colors = Colors[colorScheme];
@@ -32,9 +35,10 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         );
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    // Memoized handleSelect to prevent unnecessary re-renders of list items
+    const handleSelect = useCallback((cityId: string) => {
         setSelectedCity(cityId);
-    };
+    }, [setSelectedCity]);
 
     const handleContinue = async () => {
         if (!selectedCity) return;
@@ -42,7 +46,8 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         onComplete();
     };
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    // Memoized renderItem function to prevent full list re-rendering
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -71,7 +76,10 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
+
+    // Memoized component for FlatList to avoid unnecessary allocations
+    const ItemSeparator = useCallback(() => <View style={styles.separator} />, []);
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -110,9 +118,9 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
             <FlatList
                 data={filteredCities}
                 renderItem={renderCity}
-                keyExtractor={(item) => item.id}
+                keyExtractor={keyExtractor}
                 contentContainerStyle={styles.listContent}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                ItemSeparatorComponent={ItemSeparator}
                 showsVerticalScrollIndicator={false}
             />
 

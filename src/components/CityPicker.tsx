@@ -3,7 +3,7 @@
  * Allows user to select their city for imsakiye times
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -25,6 +25,9 @@ interface CityPickerProps {
     onSelect: (cityId: string) => void;
     onClose: () => void;
 }
+
+// Hoisted static keyExtractor to avoid unnecessary recreations
+const keyExtractor = (item: { id: string; name: string }) => item.id;
 
 export default function CityPicker({
     visible,
@@ -51,13 +54,15 @@ export default function CityPicker({
         );
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    // Memoized handleSelect to prevent unnecessary re-renders of list items
+    const handleSelect = useCallback((cityId: string) => {
         onSelect(cityId);
         setSearchQuery('');
         onClose();
-    };
+    }, [onSelect, onClose]);
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    // Memoized renderItem function to prevent full list re-rendering
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -86,7 +91,18 @@ export default function CityPicker({
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
+
+    // Memoized components for FlatList to avoid unnecessary allocations
+    const ItemSeparator = useCallback(() => <View style={styles.separator} />, []);
+
+    const ListEmpty = useCallback(() => (
+        <View style={styles.emptyContainer}>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                Şehir bulunamadı
+            </Text>
+        </View>
+    ), [colors.textSecondary]);
 
     return (
         <Modal
@@ -125,16 +141,10 @@ export default function CityPicker({
                 <FlatList
                     data={filteredCities}
                     renderItem={renderCity}
-                    keyExtractor={(item) => item.id}
+                    keyExtractor={keyExtractor}
                     contentContainerStyle={styles.listContent}
-                    ItemSeparatorComponent={() => <View style={styles.separator} />}
-                    ListEmptyComponent={
-                        <View style={styles.emptyContainer}>
-                            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                                Şehir bulunamadı
-                            </Text>
-                        </View>
-                    }
+                    ItemSeparatorComponent={ItemSeparator}
+                    ListEmptyComponent={ListEmpty}
                 />
             </SafeAreaView>
         </Modal>
