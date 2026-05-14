@@ -3,7 +3,7 @@
  * Allows user to select their city for imsakiye times
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -51,13 +51,15 @@ export default function CityPicker({
         );
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    // Performance: Memoize handleSelect to maintain stable reference
+    const handleSelect = useCallback((cityId: string) => {
         onSelect(cityId);
         setSearchQuery('');
         onClose();
-    };
+    }, [onSelect, onClose]);
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    // Performance: Memoize renderItem to prevent unnecessary re-renders in FlatList
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -86,7 +88,19 @@ export default function CityPicker({
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
+
+    // Performance: Memoize separator component inline
+    const renderSeparator = useCallback(() => <View style={styles.separator} />, []);
+
+    // Performance: Memoize empty component
+    const renderEmpty = useCallback(() => (
+        <View style={styles.emptyContainer}>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                Şehir bulunamadı
+            </Text>
+        </View>
+    ), [colors.textSecondary]);
 
     return (
         <Modal
@@ -125,21 +139,18 @@ export default function CityPicker({
                 <FlatList
                     data={filteredCities}
                     renderItem={renderCity}
-                    keyExtractor={(item) => item.id}
+                    keyExtractor={keyExtractor}
                     contentContainerStyle={styles.listContent}
-                    ItemSeparatorComponent={() => <View style={styles.separator} />}
-                    ListEmptyComponent={
-                        <View style={styles.emptyContainer}>
-                            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                                Şehir bulunamadı
-                            </Text>
-                        </View>
-                    }
+                    ItemSeparatorComponent={renderSeparator}
+                    ListEmptyComponent={renderEmpty}
                 />
             </SafeAreaView>
         </Modal>
     );
 }
+
+// Performance: Hoist keyExtractor completely outside component
+const keyExtractor = (item: { id: string }) => item.id;
 
 const styles = StyleSheet.create({
     container: {
