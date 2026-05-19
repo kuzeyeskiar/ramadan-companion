@@ -1,0 +1,3 @@
+## 2026-05-19 - [FlatList Performance Optimization]
+**Learning:** Inner components defining local functions, when rendered inside a FlatList, lead to re-renders on each parent state change. For React Native FlatLists, functional props like `renderItem`, `ItemSeparatorComponent` should be memoized using `useCallback`, and static props like `keyExtractor` must be hoisted out of the component entirely to save performance overhead.
+**Action:** When implementing new FlatList components, statically hoist the `keyExtractor` up to the module scope if it doesn't depend on instance variables, and proactively use `useCallback` for `renderItem` and other inner function props referencing local variables to limit unneeded re-rendering.
