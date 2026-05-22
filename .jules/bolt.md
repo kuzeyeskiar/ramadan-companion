@@ -1,0 +1,3 @@
+## 2024-03-24 - FlatList Memoization
+**Learning:** React Native `FlatList` performance relies heavily on memoized props. Unmemoized functional props (like `renderItem`, `ItemSeparatorComponent`, `ListEmptyComponent`) or static inline functions (like `keyExtractor`) cause unnecessary re-renders of the list items or the `VirtualizedList` wrapper on every parent render cycle.
+**Action:** When working with `FlatList`, always ensure all functional props and static utility functions are memoized (using `useCallback`) or hoisted completely outside the component if they do not depend on component state or context.
