@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -32,9 +32,10 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         );
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    // Performance: Memoize handler to prevent unnecessary re-renders of list items
+    const handleSelect = useCallback((cityId: string) => {
         setSelectedCity(cityId);
-    };
+    }, []);
 
     const handleContinue = async () => {
         if (!selectedCity) return;
@@ -42,7 +43,8 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         onComplete();
     };
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    // Performance: Memoize renderItem to prevent all items re-rendering on typing search query
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -71,7 +73,10 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
+
+    // Performance: Memoize static component to prevent re-creation on every render
+    const renderSeparator = useCallback(() => <View style={styles.separator} />, []);
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -112,7 +117,7 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
                 renderItem={renderCity}
                 keyExtractor={(item) => item.id}
                 contentContainerStyle={styles.listContent}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                ItemSeparatorComponent={renderSeparator}
                 showsVerticalScrollIndicator={false}
             />
 
