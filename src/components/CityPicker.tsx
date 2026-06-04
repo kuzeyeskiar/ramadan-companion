@@ -3,7 +3,7 @@
  * Allows user to select their city for imsakiye times
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -18,6 +18,8 @@ import {
 import Colors from '../theme/colors';
 import { spacing, typography, borderRadius } from '../theme';
 import { getCityList } from '../data/imsakiye';
+
+const keyExtractor = (item: { id: string }) => item.id;
 
 interface CityPickerProps {
     visible: boolean;
@@ -40,24 +42,30 @@ export default function CityPicker({
 
     const filteredCities = useMemo(() => {
         if (!searchQuery.trim()) return cities;
-        const query = searchQuery.toLowerCase().replace(/[iıİI]/g, (c) => {
+
+        // Escape special regex characters in the user's search query to prevent crashes
+        const escapedQuery = searchQuery.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+        const pattern = escapedQuery.replace(/[iıİI]/g, (c) => {
             // Turkish-aware search
             if (c === 'i' || c === 'İ') return '[iİ]';
             if (c === 'ı' || c === 'I') return '[ıI]';
             return c;
         });
-        return cities.filter((city) =>
-            city.name.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+
+        // Pre-compile RegExp outside the filter loop
+        const regex = new RegExp(pattern, 'i');
+
+        return cities.filter((city) => regex.test(city.name));
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    const handleSelect = useCallback((cityId: string) => {
         onSelect(cityId);
         setSearchQuery('');
         onClose();
-    };
+    }, [onSelect, onClose]);
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -86,7 +94,9 @@ export default function CityPicker({
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
+
+    const ItemSeparator = useCallback(() => <View style={styles.separator} />, []);
 
     return (
         <Modal
@@ -125,9 +135,9 @@ export default function CityPicker({
                 <FlatList
                     data={filteredCities}
                     renderItem={renderCity}
-                    keyExtractor={(item) => item.id}
+                    keyExtractor={keyExtractor}
                     contentContainerStyle={styles.listContent}
-                    ItemSeparatorComponent={() => <View style={styles.separator} />}
+                    ItemSeparatorComponent={ItemSeparator}
                     ListEmptyComponent={
                         <View style={styles.emptyContainer}>
                             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
