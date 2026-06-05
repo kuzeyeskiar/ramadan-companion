@@ -1,0 +1,3 @@
+## 2024-06-05 - Optimize FlatList Performance
+**Learning:** Precompiling Regular Expressions outside of `useMemo` filter loops prevents O(N) regex recompilations and significantly boosts efficiency. Furthermore, hoisting simple key-extractors outside the component scope and locally scoping statically rendered components (`ItemSeparatorComponent`) wrapped in `useCallback` reduces memory bloat when working with large datasets in `FlatList`.
+**Action:** Always precompile RegEx outside iteration blocks, especially during text transformations, and securely escape strings beforehand. Hoist static config implementations fully outside React components to guarantee static references.
