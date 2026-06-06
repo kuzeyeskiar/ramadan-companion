@@ -40,15 +40,17 @@ export default function CityPicker({
 
     const filteredCities = useMemo(() => {
         if (!searchQuery.trim()) return cities;
-        const query = searchQuery.toLowerCase().replace(/[iıİI]/g, (c) => {
-            // Turkish-aware search
+        // Escape special regex characters to prevent crashes
+        const escapedQuery = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        // Turkish-aware search: handle special letters without breaking unicode via toLowerCase()
+        const patternStr = escapedQuery.replace(/[iıİI]/g, (c) => {
             if (c === 'i' || c === 'İ') return '[iİ]';
             if (c === 'ı' || c === 'I') return '[ıI]';
             return c;
         });
-        return cities.filter((city) =>
-            city.name.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+        // Pre-compile regex outside the loop for O(1) matching per item
+        const searchRegex = new RegExp(patternStr, 'i');
+        return cities.filter((city) => searchRegex.test(city.name));
     }, [cities, searchQuery]);
 
     const handleSelect = (cityId: string) => {
