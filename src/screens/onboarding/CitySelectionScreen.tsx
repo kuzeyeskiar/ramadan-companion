@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -17,6 +17,8 @@ interface CitySelectionScreenProps {
     onComplete: () => void;
 }
 
+const keyExtractor = (item: { id: string }) => item.id;
+
 export default function CitySelectionScreen({ onComplete }: CitySelectionScreenProps) {
     const colorScheme = useColorScheme() ?? 'light';
     const colors = Colors[colorScheme];
@@ -27,22 +29,33 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
 
     const filteredCities = useMemo(() => {
         if (!searchQuery.trim()) return cities;
-        return cities.filter((city) =>
-            city.name.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+
+        // Escape search query, then handle Turkish characters BEFORE lowercasing
+        // to avoid JS unicode 'i' conversion bugs with dot combos
+        const escapedQuery = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const pattern = escapedQuery.replace(/[iıİI]/g, (c) => {
+            if (c === 'i' || c === 'İ') return '[iİ]';
+            if (c === 'ı' || c === 'I') return '[ıI]';
+            return c;
+        });
+
+        // Pre-compile Regex outside filter to prevent O(N) re-compilations
+        const regex = new RegExp(pattern, 'i');
+
+        return cities.filter((city) => regex.test(city.name));
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    const handleSelect = useCallback((cityId: string) => {
         setSelectedCity(cityId);
-    };
+    }, []);
 
-    const handleContinue = async () => {
+    const handleContinue = useCallback(async () => {
         if (!selectedCity) return;
         await saveSelectedCity(selectedCity);
         onComplete();
-    };
+    }, [selectedCity, onComplete]);
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -71,7 +84,9 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
+
+    const renderSeparator = useCallback(() => <View style={styles.separator} />, []);
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -110,9 +125,9 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
             <FlatList
                 data={filteredCities}
                 renderItem={renderCity}
-                keyExtractor={(item) => item.id}
+                keyExtractor={keyExtractor}
                 contentContainerStyle={styles.listContent}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                ItemSeparatorComponent={renderSeparator}
                 showsVerticalScrollIndicator={false}
             />
 
