@@ -1,0 +1,3 @@
+## 2024-05-18 - RegExp Pre-compilation and FlatList Prop Hoisting
+**Learning:** In React Native, passing inline functions to FlatList props like `renderItem` and `ItemSeparatorComponent` causes continuous re-rendering of list items. Additionally, creating new RegExp objects inside a `.filter` loop introduces O(N) performance overhead.
+**Action:** Always pre-compile RegExp objects outside the loop and escape user input. Memoize functional props with `useCallback` or hoist static functions like `keyExtractor` completely outside the component to prevent unnecessary memory allocations and whole-list re-renders.
