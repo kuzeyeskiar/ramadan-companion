@@ -1,0 +1,3 @@
+## 2026-06-09 - JavaScript String toLowerCase Performance with Turkish Characters
+**Learning:** Calling `.toLowerCase()` inside an `O(N)` `.filter` loop creates continuous string allocations and overhead. Additionally, passing Turkish characters like 'İ' through `.toLowerCase()` before feeding them into a RegExp can create unexpected combining dot characters that break the regex syntax (resulting in `Unterminated regexp literal` errors) depending on the environment.
+**Action:** When implementing search filters with Turkish character support, always escape the input, perform Turkish character replacements first, compile the RegExp *outside* the loop, and use `.test()` instead of `.includes()` to avoid both string allocation overhead and unicode parsing errors.

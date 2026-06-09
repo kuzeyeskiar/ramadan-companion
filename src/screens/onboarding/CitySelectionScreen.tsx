@@ -27,9 +27,18 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
 
     const filteredCities = useMemo(() => {
         if (!searchQuery.trim()) return cities;
-        return cities.filter((city) =>
-            city.name.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+
+        // ⚡ Bolt Performance: Pre-compile Turkish-aware RegExp to avoid O(N) regex creations
+        // and string lowercase conversions inside the filter loop.
+        const escapedQuery = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regexString = escapedQuery.replace(/[iıİI]/g, (c) => {
+            if (c === 'i' || c === 'İ') return '[iİ]';
+            if (c === 'ı' || c === 'I') return '[ıI]';
+            return c;
+        });
+        const searchRegex = new RegExp(regexString, 'i');
+
+        return cities.filter((city) => searchRegex.test(city.name));
     }, [cities, searchQuery]);
 
     const handleSelect = (cityId: string) => {
