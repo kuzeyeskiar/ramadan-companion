@@ -3,7 +3,7 @@
  * Allows user to select their city for imsakiye times
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -26,6 +26,9 @@ interface CityPickerProps {
     onClose: () => void;
 }
 
+const keyExtractor = (item: { id: string }) => item.id;
+const renderSeparator = () => <View style={styles.separator} />;
+
 export default function CityPicker({
     visible,
     selectedCity,
@@ -40,24 +43,31 @@ export default function CityPicker({
 
     const filteredCities = useMemo(() => {
         if (!searchQuery.trim()) return cities;
-        const query = searchQuery.toLowerCase().replace(/[iıİI]/g, (c) => {
-            // Turkish-aware search
+
+        // Escape special regex characters in the user's search query to prevent crashes
+        const escapedQuery = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+        // Apply Turkish-aware character replacements BEFORE lowercasing to prevent unicode corruption
+        const turkishAwareQuery = escapedQuery.replace(/[iıİI]/g, (c) => {
             if (c === 'i' || c === 'İ') return '[iİ]';
             if (c === 'ı' || c === 'I') return '[ıI]';
             return c;
         });
-        return cities.filter((city) =>
-            city.name.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+
+        // Pre-compile the RegExp outside the loop.
+        // We use the 'i' flag for case-insensitive matching.
+        const searchRegex = new RegExp(turkishAwareQuery, 'i');
+
+        return cities.filter((city) => searchRegex.test(city.name));
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    const handleSelect = useCallback((cityId: string) => {
         onSelect(cityId);
         setSearchQuery('');
         onClose();
-    };
+    }, [onSelect, onClose]);
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -86,7 +96,7 @@ export default function CityPicker({
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors.primary, colors.surface, colors.border, colors.text, handleSelect]);
 
     return (
         <Modal
@@ -125,9 +135,9 @@ export default function CityPicker({
                 <FlatList
                     data={filteredCities}
                     renderItem={renderCity}
-                    keyExtractor={(item) => item.id}
+                    keyExtractor={keyExtractor}
                     contentContainerStyle={styles.listContent}
-                    ItemSeparatorComponent={() => <View style={styles.separator} />}
+                    ItemSeparatorComponent={renderSeparator}
                     ListEmptyComponent={
                         <View style={styles.emptyContainer}>
                             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
