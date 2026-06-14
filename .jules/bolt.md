@@ -1,0 +1,3 @@
+## 2024-06-25 - Escaping Input in Regex with Dynamic Replacements
+**Learning:** When creating a dynamic RegExp with user input that undergoes character replacements (like Turkish-aware `[iİ]`), you must escape the original user input *before* applying the character replacements. If you escape it afterwards, you will accidentally escape the newly added regex group brackets (`[` and `]`), causing the search to treat them as literal characters and breaking the search functionality entirely.
+**Action:** Always follow the strict sequence: 1. Get raw input, 2. Escape special characters using `replace(/[.*+?^${}()|[\]\\]/g, '\\$&')`, 3. Apply custom regex group substitutions, 4. Construct `new RegExp()`.
