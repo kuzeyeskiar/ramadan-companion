@@ -1,0 +1,3 @@
+## 2026-06-20 - FlatList and Regex Optimization in CityPicker
+**Learning:** In CityPicker.tsx, the Turkish-aware search implementation constructed a RegExp query string but then discarded it in favor of a standard `.includes()` check. This was a logical bug that also impacted performance as `.toLowerCase()` was repeatedly called inside the loop. Furthermore, dynamically recompiling the Regex inside the `.filter` loop causes unnecessary O(N) performance overhead.
+**Action:** Pre-compile RegExp objects outside of loops and verify that constructed queries are actually used. Ensure user input is safely escaped before Regex instantiation to prevent crashes or injection.
