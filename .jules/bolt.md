@@ -1,0 +1,3 @@
+## 2026-06-22 - [FlatList Turkish Regex Safety and Memory Allocations]
+**Learning:** When using RegExp with Turkish-aware regex replacements inside a React component render or `useMemo` loop, not safely escaping the query string can crash the app if a user inputs regex control characters. Calling `.toLowerCase()` multiple times in an unmemoized `renderItem` causes rapid memory garbage collection.
+**Action:** Use `useCallback` and extract pure functions (like `keyExtractor`) outside the component file. Always sanitize search strings via `replace(/[.*+?^${}()|[\]\]/g, '\$&')` prior to replacing language-specific letter combinations into capturing blocks.
