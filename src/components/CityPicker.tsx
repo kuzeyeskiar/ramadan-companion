@@ -3,7 +3,7 @@
  * Allows user to select their city for imsakiye times
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -40,24 +40,32 @@ export default function CityPicker({
 
     const filteredCities = useMemo(() => {
         if (!searchQuery.trim()) return cities;
-        const query = searchQuery.toLowerCase().replace(/[iıİI]/g, (c) => {
-            // Turkish-aware search
-            if (c === 'i' || c === 'İ') return '[iİ]';
-            if (c === 'ı' || c === 'I') return '[ıI]';
+
+        // Escape regex characters from user input to prevent errors
+        const escapedQuery = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+        // Build regex pattern string without toLowerCase on the full string
+        // because toLowerCase on 'İ' can inject extra characters
+        const queryPattern = escapedQuery.replace(/[iıİI]/gi, (c) => {
+            const lowerC = c.toLowerCase();
+            if (lowerC === 'i' || lowerC === 'i̇') return '[iİ]';
+            if (lowerC === 'ı') return '[ıI]';
             return c;
         });
-        return cities.filter((city) =>
-            city.name.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+
+        // Pre-compile Regex outside the loop for O(N) performance gain
+        const regex = new RegExp(queryPattern, 'i');
+
+        return cities.filter((city) => regex.test(city.name));
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    const handleSelect = useCallback((cityId: string) => {
         onSelect(cityId);
         setSearchQuery('');
         onClose();
-    };
+    }, [onSelect, onClose]);
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -86,7 +94,17 @@ export default function CityPicker({
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors.primary, colors.surface, colors.border, colors.text, handleSelect]);
+
+    const renderSeparator = useCallback(() => <View style={styles.separator} />, []);
+
+    const emptyComponent = useMemo(() => (
+        <View style={styles.emptyContainer}>
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                Şehir bulunamadı
+            </Text>
+        </View>
+    ), [colors.textSecondary]);
 
     return (
         <Modal
@@ -125,21 +143,17 @@ export default function CityPicker({
                 <FlatList
                     data={filteredCities}
                     renderItem={renderCity}
-                    keyExtractor={(item) => item.id}
+                    keyExtractor={keyExtractor}
                     contentContainerStyle={styles.listContent}
-                    ItemSeparatorComponent={() => <View style={styles.separator} />}
-                    ListEmptyComponent={
-                        <View style={styles.emptyContainer}>
-                            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-                                Şehir bulunamadı
-                            </Text>
-                        </View>
-                    }
+                    ItemSeparatorComponent={renderSeparator}
+                    ListEmptyComponent={emptyComponent}
                 />
             </SafeAreaView>
         </Modal>
     );
 }
+
+const keyExtractor = (item: { id: string }) => item.id;
 
 const styles = StyleSheet.create({
     container: {
