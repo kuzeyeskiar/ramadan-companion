@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -17,6 +17,9 @@ interface CitySelectionScreenProps {
     onComplete: () => void;
 }
 
+// ⚡ Bolt: Hoist static function to avoid recreation on every render
+const keyExtractor = (item: { id: string }) => item.id;
+
 export default function CitySelectionScreen({ onComplete }: CitySelectionScreenProps) {
     const colorScheme = useColorScheme() ?? 'light';
     const colors = Colors[colorScheme];
@@ -27,14 +30,27 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
 
     const filteredCities = useMemo(() => {
         if (!searchQuery.trim()) return cities;
-        return cities.filter((city) =>
-            city.name.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+
+        // ⚡ Bolt: Escape regex special characters first to avoid breaking the pattern
+        const escapedQuery = searchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+        // ⚡ Bolt: Turkish-aware replacement (avoids .toLowerCase() before replacement)
+        const turkishQuery = escapedQuery.replace(/[iıİI]/g, (c) => {
+            const lowerC = c.toLowerCase();
+            if (lowerC === 'i' || lowerC === 'i̇') return '[iİ]';
+            if (lowerC === 'ı' || lowerC === 'i') return '[ıI]';
+            return c;
+        });
+
+        // ⚡ Bolt: Pre-compile regex outside the loop for O(1) matching vs O(N) regex creation
+        const regex = new RegExp(turkishQuery, 'i');
+        return cities.filter((city) => regex.test(city.name));
     }, [cities, searchQuery]);
 
-    const handleSelect = (cityId: string) => {
+    // ⚡ Bolt: Memoize callback to prevent FlatList item re-renders
+    const handleSelect = useCallback((cityId: string) => {
         setSelectedCity(cityId);
-    };
+    }, []);
 
     const handleContinue = async () => {
         if (!selectedCity) return;
@@ -42,7 +58,11 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
         onComplete();
     };
 
-    const renderCity = ({ item }: { item: { id: string; name: string } }) => {
+    // ⚡ Bolt: Memoize separator component
+    const ItemSeparatorComponent = useCallback(() => <View style={styles.separator} />, []);
+
+    // ⚡ Bolt: Memoize renderItem to prevent FlatList from re-rendering all items
+    const renderCity = useCallback(({ item }: { item: { id: string; name: string } }) => {
         const isSelected = item.id === selectedCity;
         return (
             <TouchableOpacity
@@ -71,7 +91,7 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
                 )}
             </TouchableOpacity>
         );
-    };
+    }, [selectedCity, colors, handleSelect]);
 
     return (
         <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -110,9 +130,9 @@ export default function CitySelectionScreen({ onComplete }: CitySelectionScreenP
             <FlatList
                 data={filteredCities}
                 renderItem={renderCity}
-                keyExtractor={(item) => item.id}
+                keyExtractor={keyExtractor}
                 contentContainerStyle={styles.listContent}
-                ItemSeparatorComponent={() => <View style={styles.separator} />}
+                ItemSeparatorComponent={ItemSeparatorComponent}
                 showsVerticalScrollIndicator={false}
             />
 

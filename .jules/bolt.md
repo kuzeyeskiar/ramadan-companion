@@ -1,0 +1,3 @@
+## 2026-06-28 - React Native FlatList Re-rendering Optimization
+**Learning:** In React Native `FlatList`, failing to memoize `renderItem` (via `useCallback`) and `ItemSeparatorComponent` causes the entire list to re-render whenever the parent component's state changes (like search query input), leading to severe UI lag during typing.
+**Action:** Always wrap functional props like `renderItem` and `ItemSeparatorComponent` in `useCallback` (ensuring dependencies are correct), and hoist completely static functions like `keyExtractor` outside the component definition to prevent them from being recreated on every render.
