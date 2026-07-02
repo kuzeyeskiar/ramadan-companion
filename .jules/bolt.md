@@ -1,0 +1,3 @@
+## 2026-07-02 - [FlatList & RegExp Optimization in CityPicker]
+**Learning:** In React Native, inline functions in FlatList (like renderItem and ItemSeparatorComponent) cause unnecessary re-renders. When generating RegExp objects dynamically for Turkish-aware search, doing it inside a .filter loop creates an O(N) bottleneck and using toLowerCase() can introduce Unicode bugs.
+**Action:** Always pre-compile RegExp objects outside of loops, safely escape user input before regex replacement, use useCallback for FlatList functional props with exact dependencies, and hoist static props like keyExtractor.
