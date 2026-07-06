@@ -1,0 +1,3 @@
+## 2026-07-06 - [Pre-compiling RegExp for Array Filtering]
+**Learning:** Filtering arrays using `.toLowerCase().includes()` repeatedly creates unnecessary string allocations resulting in O(n) performance overhead. Additionally, the previous implementation in `CityPicker.tsx` calculated a Turkish-aware regex string but failed to use it, effectively ignoring special characters during search.
+**Action:** Use pre-compiled `RegExp` outside the loop using `escapedQuery` + `RegExp.test(item)` to speed up text filtering significantly, especially in React Native list components. Always escape user input before applying Regex to prevent crashes.
